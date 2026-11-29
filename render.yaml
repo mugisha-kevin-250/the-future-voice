@@ -2,12 +2,12 @@ services:
   - type: web
     name: the-future-voice-online-tv
     runtime: node
-    plan: starter
+    plan: 1c-2g
     region: oregon
     buildCommand: npm ci --include=dev && npm run build
     startCommand: node scripts/start-production.mjs
     healthCheckPath: /
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
         value: production
@@ -44,7 +44,7 @@ services:
       - key: ADMIN_PASSWORD_HASH
         sync: false
       - key: SESSION_SECRET
-        sync: false
+        generateValue: true
     disk:
       name: the-future-voice-data
       mountPath: /var/data
