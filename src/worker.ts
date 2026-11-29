@@ -26,7 +26,6 @@ async function tick() {
 const timer = setInterval(() => {
   void tick();
 }, syncIntervalMs());
-timer.unref();
 
 function stop() {
   stopped = true;

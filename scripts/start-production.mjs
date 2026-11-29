@@ -1,8 +1,18 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const nextBin = fileURLToPath(new URL('../node_modules/next/dist/bin/next.js', import.meta.url));
-const tsxBin = fileURLToPath(new URL('../node_modules/tsx/dist/cli.mjs', import.meta.url));
+let projectRoot = path.dirname(fileURLToPath(import.meta.url));
+while (!existsSync(path.join(projectRoot, 'package.json'))) {
+  const parent = path.dirname(projectRoot);
+  if (parent === projectRoot) throw new Error('Could not locate the project package.json.');
+  projectRoot = parent;
+}
+
+const nextBin = path.join(projectRoot, 'node_modules', 'next', 'dist', 'bin', 'next');
+const tsxBin = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+const workerFile = path.join(projectRoot, 'src', 'worker.ts');
 const children = [];
 let stopping = false;
 
@@ -42,4 +52,4 @@ process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
 start('web', [nextBin, 'start']);
-start('youtube-worker', [tsxBin, 'src/worker.ts']);
+start('youtube-worker', [tsxBin, workerFile]);
