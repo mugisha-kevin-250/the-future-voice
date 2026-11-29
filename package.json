@@ -1,0 +1,40 @@
+{
+  "name": "the-future-voice-online-tv",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n web,worker \"next dev\" \"tsx watch src/worker.ts\"",
+    "dev:web": "next dev",
+    "worker": "tsx src/worker.ts",
+    "build": "next build",
+    "start": "next start",
+    "start:all": "node scripts/start-production.mjs",
+    "start:worker": "tsx src/worker.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/lib/core.test.ts",
+    "youtube:resolve": "tsx src/scripts/resolve-channel.ts",
+    "admin:hash": "tsx src/scripts/hash-password.ts"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "dotenv": "^16.6.1",
+    "fast-xml-parser": "^5.3.0",
+    "lucide-react": "^0.468.0",
+    "next": "16.4.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/busboy": "^1.5.4",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
