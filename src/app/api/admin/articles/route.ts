@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const status = url.searchParams.get('status');
     return Response.json(
-      listArticles({
+      await listArticles({
         status: status === 'draft' || status === 'published' ? status : 'all',
         page: Number(url.searchParams.get('page') || '1'),
         pageSize: Number(url.searchParams.get('pageSize') || '24'),
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const coverImageUrl = coverInput ? safeExternalUrl(coverInput) : null;
     if (coverInput && !coverImageUrl) throw new ApiError('Cover image must be a valid HTTPS URL.');
 
-    const id = saveArticle({
+    const id = await saveArticle({
       title,
       content,
       excerpt,
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     });
     return Response.json({ ok: true, id }, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.message.includes('UNIQUE constraint failed: articles.slug')) {
+    if (error instanceof Error && (error.message.includes('E11000') || error.message.includes('UNIQUE constraint failed: articles.slug'))) {
       return errorResponse(new ApiError('That article slug is already in use.', 409));
     }
     return errorResponse(error);
