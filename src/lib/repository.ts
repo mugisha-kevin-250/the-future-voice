@@ -210,7 +210,10 @@ export async function updateSyncState(values: Partial<SyncState>) {
     { _id: 'primary' },
     {
       $set: values,
-      $setOnInsert: { _id: 'primary', ...emptySyncState },
+      $setOnInsert: {
+        _id: 'primary',
+        ...Object.fromEntries(Object.entries(emptySyncState).filter(([key]) => !(key in values))),
+      },
     },
     { upsert: true },
   );
