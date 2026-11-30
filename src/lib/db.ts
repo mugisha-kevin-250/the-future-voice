@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -113,7 +113,17 @@ export function getDatabase() {
   if (resolvedPath !== ':memory:') {
     const directory = path.dirname(resolvedPath);
     try {
-      mkdirSync(directory, { recursive: true });
+      // A Render disk mount already exists and is writable by the service user.
+      // Do not mkdir the mount point itself: /var is not writable on Render.
+      try {
+        const directoryInfo = statSync(directory);
+        if (!directoryInfo.isDirectory()) {
+          throw new Error(`Database path parent is not a directory: ${directory}`);
+        }
+      } catch (statError) {
+        if ((statError as NodeJS.ErrnoException).code !== 'ENOENT') throw statError;
+        mkdirSync(directory, { recursive: true });
+      }
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
