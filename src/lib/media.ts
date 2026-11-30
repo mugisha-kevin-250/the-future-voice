@@ -220,7 +220,7 @@ export async function isMediaPublic(id: string) {
 }
 
 export async function deleteMediaAsset(id: string) {
-  if (!/^[a-f\\d]{24}$/i.test(id)) return false;
+  if (!/^[a-f\d]{24}$/i.test(id)) return false;
   const asset = await getMediaAsset(id);
   if (!asset) return false;
 
