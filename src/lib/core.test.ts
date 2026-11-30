@@ -33,7 +33,7 @@ test('YouTube ISO durations are converted without inventing missing metadata', (
   assert.equal(isoDurationToSeconds(undefined), null);
 });
 
-test('re-importing the same YouTube video ID updates one record', () => {
+test('re-importing the same YouTube video ID updates one record', { skip: !process.env.MONGODB_URI }, async () => {
   const input = {
     youtubeId: 'abcdefghijk',
     source: 'youtube' as const,
@@ -54,9 +54,9 @@ test('re-importing the same YouTube video ID updates one record', () => {
     lastSyncedAt: '2026-01-01T00:00:00.000Z',
   };
 
-  assert.equal(upsertYoutubeVideo(input), 'added');
-  assert.equal(upsertYoutubeVideo({ ...input, title: 'Updated title' }), 'updated');
-  const result = listVideos({ source: 'youtube', status: 'all' });
+  assert.equal(await upsertYoutubeVideo(input), 'added');
+  assert.equal(await upsertYoutubeVideo({ ...input, title: 'Updated title' }), 'updated');
+  const result = await listVideos({ source: 'youtube', status: 'all' });
   assert.equal(result.total, 1);
   assert.equal(result.items[0].title, 'Updated title');
   assert.equal(result.items[0].viewCount, null);
@@ -79,7 +79,7 @@ test('RSS ingestion rejects a feed for any channel other than the configured ID'
   );
 });
 
-test('Data API resolution queries the locked handle and rejects an ID mismatch', async () => {
+test('Data API resolution queries the locked handle and rejects an ID mismatch', { skip: !process.env.MONGODB_URI }, async () => {
   let requestedUrl = '';
   globalThis.fetch = async (input) => {
     requestedUrl = String(input);
@@ -129,7 +129,7 @@ test('administrator mutations reject cross-origin requests', () => {
   assert.throws(() => assertSameOrigin(crossOrigin), /Cross-origin requests are not allowed/);
 });
 
-test('multipart uploads are parsed and stored as backend media assets', async () => {
+test('multipart uploads are parsed and stored as MongoDB GridFS media assets', { skip: !process.env.MONGODB_URI }, async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'tfv-upload-test-'));
   process.env.UPLOAD_DIR = directory;
   try {
@@ -141,7 +141,7 @@ test('multipart uploads are parsed and stored as backend media assets', async ()
     assert.equal(result.fields.title, 'Upload parser test');
     assert.equal(result.files.video?.mimeType, 'video/mp4');
     assert.equal(result.files.video?.sizeBytes, 4);
-    assert.equal(getMediaAsset(result.files.video!.id)?.kind, 'video');
+    assert.equal((await getMediaAsset(result.files.video!.id))?.kind, 'video');
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
