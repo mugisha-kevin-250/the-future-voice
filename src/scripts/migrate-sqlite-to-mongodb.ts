@@ -93,7 +93,7 @@ async function main() {
     ]);
 
     const legacyMedia = readRows(sqlite, 'media_assets');
-    const mediaCollection = db.collection('media_assets');
+    const mediaCollection = db.collection<{ _id: string; id: string; sourceSqliteId?: string; sizeBytes?: number }>('media_assets');
     const bucket = new GridFSBucket(db, { bucketName: 'media' });
     const mediaIdMap = new Map<string, string>();
     const existingMedia = await mediaCollection
@@ -229,7 +229,7 @@ async function main() {
 
     const profile = readRows(sqlite, 'channel_profile')[0];
     if (profile) {
-      await db.collection('channel_profile').replaceOne(
+      await db.collection<{ _id: string } & Record<string, unknown>>('channel_profile').replaceOne(
         { _id: 'primary' },
         {
           _id: 'primary',
@@ -251,7 +251,7 @@ async function main() {
 
     const sync = readRows(sqlite, 'youtube_sync_state')[0];
     if (sync) {
-      await db.collection('youtube_sync_state').replaceOne(
+      await db.collection<{ _id: string } & Record<string, unknown>>('youtube_sync_state').replaceOne(
         { _id: 'primary' },
         {
           _id: 'primary',
