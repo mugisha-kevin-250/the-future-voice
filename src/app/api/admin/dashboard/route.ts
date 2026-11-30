@@ -7,10 +7,11 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const config = youtubeConfig();
+    const [counts, channel, sync] = await Promise.all([dashboardCounts(), getChannelProfile(), getSyncState()]);
     return Response.json({
-      counts: dashboardCounts(),
-      channel: getChannelProfile(),
-      sync: getSyncState(),
+      counts,
+      channel,
+      sync,
       configuration: {
         apiKeyConfigured: Boolean(config.apiKey),
         channelIdConfigured: Boolean(config.channelId),
