@@ -11,7 +11,7 @@ export async function PATCH(request: Request, context: Context) {
   try {
     await requireAdmin(request);
     const { id } = await context.params;
-    const video = getVideo(decodeURIComponent(id), true);
+    const video = await getVideo(decodeURIComponent(id), true);
     if (!video) throw new ApiError('Video not found.', 404);
     const body = await readJson(request);
     const updates: Parameters<typeof updateVideo>[1] = {};
@@ -44,10 +44,10 @@ export async function PATCH(request: Request, context: Context) {
       }
     }
 
-    updateVideo(video.id, updates);
+    await updateVideo(video.id, updates);
     return Response.json({
       ok: true,
-      video: getVideo(video.id, true),
+      video: await getVideo(video.id, true),
       retryFailed: updates.youtubeUploadStatus === 'error',
     });
   } catch (error) {
@@ -64,7 +64,7 @@ export async function DELETE(request: Request, context: Context) {
     if (video.source === 'youtube') {
       throw new ApiError('Synchronized YouTube videos cannot be deleted. You can unpublish them instead.', 409);
     }
-    deleteVideo(video.id);
+    await deleteVideo(video.id);
     return Response.json({ ok: true });
   } catch (error) {
     return errorResponse(error);
