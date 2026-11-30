@@ -6,8 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const profile = getChannelProfile();
-    const sync = getSyncState();
+    const [profile, sync] = await Promise.all([getChannelProfile(), getSyncState()]);
     return Response.json({
       channel: profile || {
         channelId: null,
