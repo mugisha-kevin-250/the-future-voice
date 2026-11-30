@@ -1,9 +1,7 @@
-import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import { stat } from 'node:fs/promises';
 
 import { ApiError } from '../api';
-import { getMediaAsset } from '../media';
+import { getMediaAsset, openMediaStream } from '../media';
 import { youtubeConfig } from '../env';
 import { getVideo, saveChannelProfile } from '../repository';
 import type { ChannelProfile } from '../types';
@@ -154,7 +152,7 @@ export async function resolveOfficialChannel(): Promise<YoutubeChannel> {
     viewCount: channel.viewCount,
     videoCount: channel.videoCount,
   };
-  saveChannelProfile(profile);
+  await saveChannelProfile(profile);
   return channel;
 }
 
@@ -341,12 +339,13 @@ export async function uploadLocalVideoToYoutube(input: {
   const authorization = await verifyUploadAuthorization();
   if (!authorization.enabled) throw new ApiError(authorization.reason, 409);
 
-  const localVideo = getVideo(input.localVideoId, true);
-  const asset = localVideo?.mediaId ? getMediaAsset(localVideo.mediaId) : null;
+  const localVideo = await getVideo(input.localVideoId, true);
+  const asset = localVideo?.mediaId ? await getMediaAsset(localVideo.mediaId) : null;
   if (!asset || asset.kind !== 'video') throw new ApiError('Local video file not found.', 404);
 
   const accessToken = await getYoutubeAccessToken();
-  const fileStat = await stat(asset.storedPath);
+  const fileSize = asset.sizeBytes;
+  const mediaStream = await openMediaStream(asset.id, 0, fileSize);
   const metadata = {
     snippet: {
       title: input.title.slice(0, 100),
@@ -365,7 +364,7 @@ export async function uploadLocalVideoToYoutube(input: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json; charset=UTF-8',
       'X-Upload-Content-Type': asset.mimeType,
-      'X-Upload-Content-Length': String(fileStat.size),
+      'X-Upload-Content-Length': String(fileSize),
     },
     body: JSON.stringify(metadata),
     signal: AbortSignal.timeout(60_000),
@@ -380,9 +379,9 @@ export async function uploadLocalVideoToYoutube(input: {
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': asset.mimeType,
-      'Content-Length': String(fileStat.size),
+      'Content-Length': String(fileSize),
     },
-    body: Readable.toWeb(createReadStream(asset.storedPath)) as ReadableStream,
+    body: Readable.toWeb(mediaStream) as ReadableStream,
     signal: AbortSignal.timeout(10 * 60 * 1000),
     cache: 'no-store',
   });
