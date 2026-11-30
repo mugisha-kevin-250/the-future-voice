@@ -15,7 +15,7 @@ export function youtubeConfig() {
   const handle = (process.env.YOUTUBE_CHANNEL_HANDLE || OFFICIAL_CHANNEL.handle).replace(/^@/, '').trim();
 
   if (handle.toLowerCase() !== OFFICIAL_CHANNEL.handle) {
-    throw new Error(`YOUTUBE_CHANNEL_HANDLE must be ${OFFICIAL_CHANNEL.handle}; no other channel is permitted.`);
+    throw new Error('YOUTUBE_CHANNEL_HANDLE must be ' + OFFICIAL_CHANNEL.handle + '; no other channel is permitted.');
   }
 
   return {
@@ -30,21 +30,21 @@ export function youtubeConfig() {
 }
 
 export function databasePath() {
-  if (process.env.DATABASE_PATH === ':memory:') return ':memory:';
-  return path.resolve(
-    /* turbopackIgnore: true */ process.env.DATABASE_PATH || path.join(process.cwd(), 'data', 'thefuturevoice.db'),
-  );
+  return path.resolve(process.env.DATABASE_PATH || path.join(process.cwd(), 'data', 'thefuturevoice.db'));
 }
 
 export function uploadDirectory() {
-  return path.resolve(
-    /* turbopackIgnore: true */ process.env.UPLOAD_DIR || path.join(process.cwd(), 'data', 'uploads'),
-  );
+  return path.resolve(process.env.UPLOAD_DIR || path.join('/tmp', 'thefuturevoice-uploads'));
 }
 
 export function maxUploadBytes() {
-  const megabytes = Number(process.env.MAX_UPLOAD_MB || '512');
-  return Math.max(1, Number.isFinite(megabytes) ? megabytes : 512) * 1024 * 1024;
+  const megabytes = Number(process.env.MAX_UPLOAD_MB || '100');
+  return Math.max(1, Number.isFinite(megabytes) ? megabytes : 100) * 1024 * 1024;
+}
+
+export function maxMediaStorageBytes() {
+  const megabytes = Number(process.env.MAX_MEDIA_STORAGE_MB || '350');
+  return Math.max(25, Number.isFinite(megabytes) ? megabytes : 350) * 1024 * 1024;
 }
 
 export function syncIntervalMs() {
@@ -53,12 +53,13 @@ export function syncIntervalMs() {
 }
 
 function quoteEnvValue(value: string) {
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`;
+  return '"' + value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n') + '"';
 }
 
 /**
- * Persists non-secret channel identifiers and OAuth material only in the backend
- * .env file. Existing unrelated settings are preserved.
+ * Persists settings in the configured backend environment file.
+ * On Render Free this file is temporary; configure OAuth secrets in the
+ * Render dashboard if they must survive a restart or deploy.
  */
 export async function persistBackendEnv(updates: Record<string, string>) {
   const envPath = process.env.BACKEND_ENV_PATH
@@ -79,19 +80,15 @@ export async function persistBackendEnv(updates: Record<string, string>) {
     const match = line.match(/^\s*([A-Z0-9_]+)\s*=/);
     if (!match || !remaining.has(match[1])) return line;
     remaining.delete(match[1]);
-    return `${match[1]}=${quoteEnvValue(updates[match[1]])}`;
+    return match[1] + '=' + quoteEnvValue(updates[match[1]]);
   });
 
-  for (const key of remaining) {
-    updated.push(`${key}=${quoteEnvValue(updates[key])}`);
-  }
+  for (const key of remaining) updated.push(key + '=' + quoteEnvValue(updates[key]));
 
-  const content = `${updated.join('\n').replace(/\n+$/, '')}\n`;
-  const tempPath = `${envPath}.${process.pid}.tmp`;
-  await writeFile(tempPath, content, {
-    encoding: 'utf8',
-    mode: 0o600,
-  });
+  const content = updated.join('\n').replace(/\n+$/, '') + '\n';
+  const tempPath = envPath + '.' + process.pid + '.tmp';
+  await mkdir(path.dirname(envPath), { recursive: true });
+  await writeFile(tempPath, content, { encoding: 'utf8', mode: 0o600 });
 
   try {
     await rename(tempPath, envPath);
@@ -108,9 +105,5 @@ export async function persistBackendEnv(updates: Record<string, string>) {
     }
   }
 
-  for (const [key, value] of Object.entries(updates)) {
-    process.env[key] = value;
-  }
-
-  await mkdir(path.dirname(envPath), { recursive: true });
+  for (const [key, value] of Object.entries(updates)) process.env[key] = value;
 }
