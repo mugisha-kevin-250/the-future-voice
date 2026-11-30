@@ -6,9 +6,12 @@ import { getChannelProfile, getSyncState, listVideos } from '@/lib/repository';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Official YouTube Channel' };
 
-export default function YoutubePage() {
-  const channel = getChannelProfile();
-  const sync = getSyncState();
+export default async function YoutubePage() {
+  const [channel, sync, videos] = await Promise.all([
+    getChannelProfile(),
+    getSyncState(),
+    listVideos({ source: 'youtube', pageSize: 12 }),
+  ]);
   return (
     <div className="shell page-container youtube-page">
       <ChannelSection channel={channel} lastSuccessAt={sync.lastSuccessAt} variant="hero" />
@@ -19,7 +22,7 @@ export default function YoutubePage() {
             <h2>Synchronized videos</h2>
           </div>
         </div>
-        <VideosBrowser initial={listVideos({ source: 'youtube', pageSize: 12 })} fixedSource="youtube" />
+        <VideosBrowser initial={videos} fixedSource="youtube" />
       </section>
     </div>
   );
