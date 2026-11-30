@@ -1,6 +1,7 @@
 import { ApiError, booleanValue, errorResponse, optionalString, readJson, requiredString } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth';
 import { deleteVideo, getVideo, updateVideo } from '@/lib/repository';
+import { deleteMediaAsset } from '@/lib/media';
 import { uploadLocalVideoToYoutube } from '@/lib/youtube/client';
 
 export const dynamic = 'force-dynamic';
@@ -65,6 +66,8 @@ export async function DELETE(request: Request, context: Context) {
       throw new ApiError('Synchronized YouTube videos cannot be deleted. You can unpublish them instead.', 409);
     }
     await deleteVideo(video.id);
+    const mediaIds = [...new Set([video.mediaId, video.thumbnailMediaId].filter((value): value is string => Boolean(value)))];
+    await Promise.all(mediaIds.map((mediaId) => deleteMediaAsset(mediaId)));
     return Response.json({ ok: true });
   } catch (error) {
     return errorResponse(error);
