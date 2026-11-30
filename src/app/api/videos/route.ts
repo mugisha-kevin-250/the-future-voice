@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const source = url.searchParams.get('source');
-    const result = listVideos({
+    const result = await listVideos({
       search: url.searchParams.get('search') || '',
       source: source === 'youtube' || source === 'local' ? source : 'all',
       page: Number(url.searchParams.get('page') || '1'),
