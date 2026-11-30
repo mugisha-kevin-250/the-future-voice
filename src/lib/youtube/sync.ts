@@ -31,7 +31,12 @@ async function acquireSyncLock() {
   // Keep the lock beside the SQLite database so the web process and worker
   // coordinate through the same Render persistent disk.
   const directory = path.dirname(databasePath());
-  await mkdir(directory, { recursive: true });
+  try {
+    await stat(directory);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    await mkdir(directory, { recursive: true });
+  }
   const lockPath = path.join(directory, 'youtube-sync.lock');
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
