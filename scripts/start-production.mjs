@@ -52,4 +52,8 @@ process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
 start('web', [nextBin, 'start']);
-start('youtube-worker', [tsxBin, workerFile]);
+if (process.env.RUN_YOUTUBE_WORKER === 'true') {
+  start('youtube-worker', [tsxBin, workerFile]);
+} else {
+  console.log('[production] YouTube background worker is disabled; use the admin dashboard to sync on demand.');
+}
