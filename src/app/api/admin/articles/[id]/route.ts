@@ -10,7 +10,7 @@ export async function PATCH(request: Request, context: Context) {
   try {
     await requireAdmin(request);
     const { id } = await context.params;
-    const existing = getArticleById(decodeURIComponent(id));
+    const existing = await getArticleById(decodeURIComponent(id));
     if (!existing) throw new ApiError('Article not found.', 404);
     const body = await readJson(request);
     const title = body.title === undefined ? existing.title : requiredString(body, 'title', { max: 180 });
@@ -24,7 +24,7 @@ export async function PATCH(request: Request, context: Context) {
     const coverImageUrl = coverInput ? safeExternalUrl(coverInput) : null;
     if (coverInput && !coverImageUrl) throw new ApiError('Cover image must be a valid HTTPS URL.');
 
-    saveArticle({
+    await saveArticle({
       id: existing.id,
       title,
       content,
@@ -33,9 +33,9 @@ export async function PATCH(request: Request, context: Context) {
       coverImageUrl,
       published: body.published === undefined ? existing.status === 'published' : booleanValue(body, 'published'),
     });
-    return Response.json({ ok: true, article: getArticleById(existing.id) });
+    return Response.json({ ok: true, article: await getArticleById(existing.id) });
   } catch (error) {
-    if (error instanceof Error && error.message.includes('UNIQUE constraint failed: articles.slug')) {
+    if (error instanceof Error && (error.message.includes('E11000') || error.message.includes('UNIQUE constraint failed: articles.slug'))) {
       return errorResponse(new ApiError('That article slug is already in use.', 409));
     }
     return errorResponse(error);
@@ -46,8 +46,8 @@ export async function DELETE(request: Request, context: Context) {
   try {
     await requireAdmin(request);
     const { id } = await context.params;
-    if (!getArticleById(decodeURIComponent(id))) throw new ApiError('Article not found.', 404);
-    deleteArticle(decodeURIComponent(id));
+    if (!(await getArticleById(decodeURIComponent(id)))) throw new ApiError('Article not found.', 404);
+    await deleteArticle(decodeURIComponent(id));
     return Response.json({ ok: true });
   } catch (error) {
     return errorResponse(error);
