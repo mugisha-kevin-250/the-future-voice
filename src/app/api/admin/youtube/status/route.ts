@@ -8,10 +8,11 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const config = youtubeConfig();
+    const [channel, sync] = await Promise.all([getChannelProfile(), getSyncState()]);
     const authorization = await verifyUploadAuthorization();
     return Response.json({
-      channel: getChannelProfile(),
-      sync: getSyncState(),
+      channel,
+      sync,
       configuration: {
         apiKeyConfigured: Boolean(config.apiKey),
         channelId: config.channelId || null,
