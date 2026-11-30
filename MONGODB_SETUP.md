@@ -35,7 +35,31 @@ The repository's Render configuration uses Node, the root directory, and:
 
 On Render Free the separate YouTube worker is disabled to reduce memory use. Use **Admin → YouTube → Sync** to refresh the channel feed manually. Enabling `RUN_YOUTUBE_WORKER=true` starts a second process and may exceed Free instance resources.
 
-## Storage behavior
+## 4. Optional: migrate existing SQLite content
+
+The new MongoDB deployment starts with empty collections unless the old SQLite content is copied. To preserve an existing site, run the migration from a local copy of the old project where both the SQLite database and its uploads folder are present.
+
+1. Keep a backup of the old database and uploads folder. The migration script never deletes or modifies the source files.
+2. Install dependencies in the old project checkout: `npm install`.
+3. Set the Atlas connection and source paths in the same terminal session. In Windows Command Prompt:
+
+```bat
+set MONGODB_URI=mongodb+srv://YOUR_USER:YOUR_PASSWORD@YOUR_CLUSTER/the_future_voice?retryWrites=true^&w=majority
+set MONGODB_DB_NAME=the_future_voice
+set DATABASE_PATH=data\thefuturevoice.db
+set LEGACY_UPLOAD_DIR=data\uploads
+npm run db:migrate
+```
+
+In PowerShell, use `$env:MONGODB_URI="..."`, `$env:DATABASE_PATH="data/thefuturevoice.db"`, and `$env:LEGACY_UPLOAD_DIR="data/uploads"` before running `npm run db:migrate`.
+
+You can also pass the SQLite file explicitly: `npm run db:migrate -- "D:\\path\\to\\thefuturevoice.db"`.
+
+The script copies uploaded files into GridFS, updates media IDs in video records, and migrates videos, articles, channel profile, and sync state. It leaves the SQLite source and original upload files untouched. The configured `MAX_MEDIA_STORAGE_MB` limit is enforced; make sure the destination Atlas cluster has enough available storage. Re-running the migration updates matching records rather than deleting the source.
+
+If the old SQLite database and uploads are no longer available, skip this step and synchronize the official YouTube channel again from the admin dashboard.
+
+## 5. Storage behavior
 
 - Articles, video metadata, channel profile, and sync state are saved in MongoDB collections.
 - Uploaded video/image files are saved in the `media.files` and `media.chunks` GridFS collections.
