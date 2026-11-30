@@ -113,8 +113,8 @@ export function getDatabase() {
   if (resolvedPath !== ':memory:') {
     const directory = path.dirname(resolvedPath);
     try {
-      // A Render disk mount already exists and is writable by the service user.
-      // Do not mkdir the mount point itself: /var is not writable on Render.
+      // Render creates and mounts /var/data when a persistent disk is attached.
+      // Creating the mount point itself from the app is not permitted.
       try {
         const directoryInfo = statSync(directory);
         if (!directoryInfo.isDirectory()) {
@@ -122,13 +122,19 @@ export function getDatabase() {
         }
       } catch (statError) {
         if ((statError as NodeJS.ErrnoException).code !== 'ENOENT') throw statError;
+        if (directory === '/var/data' || directory.startsWith('/var/data/')) {
+          throw new Error(
+            'Render persistent storage is not mounted at /var/data. In the Render service, attach the existing persistent disk with mount path /var/data, then redeploy. Do not change DATABASE_PATH to temporary storage.',
+            { cause: statError },
+          );
+        }
         mkdirSync(directory, { recursive: true });
       }
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
         throw new Error(
-          `Cannot write to the database directory "${directory}" ( ${code} ). On Render, attach or repair the persistent disk mounted at /var/data; do not move SQLite to temporary storage, because that would risk losing videos and uploads.`,
+          `Cannot write to database directory "${directory}" (${code}). On Render, attach the persistent disk mounted at /var/data and ensure the service user can write to it. Do not move SQLite or uploads to temporary storage, because that risks losing data.`,
           { cause: error },
         );
       }
