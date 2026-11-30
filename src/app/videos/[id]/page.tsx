@@ -13,7 +13,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const video = getVideo(decodeURIComponent(id));
+  const video = await getVideo(decodeURIComponent(id));
   return { title: video?.title || 'Video not found', description: video?.description.slice(0, 180) || undefined };
 }
 
@@ -21,7 +21,7 @@ export default async function VideoDetailPage({ params }: Props) {
   const { id } = await params;
   const video = getVideo(decodeURIComponent(id));
   if (!video) notFound();
-  const related = listVideos({ source: video.source, pageSize: 5 }).items.filter((item) => item.id !== video.id).slice(0, 4);
+  const related = (await listVideos({ source: video.source, pageSize: 5 })).items.filter((item) => item.id !== video.id).slice(0, 4);
   const externalUrl =
     video.source === 'youtube' && video.youtubeId
       ? youtubeVideoUrl(video.youtubeId)
