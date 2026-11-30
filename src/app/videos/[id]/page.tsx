@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function VideoDetailPage({ params }: Props) {
   const { id } = await params;
-  const video = getVideo(decodeURIComponent(id));
+  const video = await getVideo(decodeURIComponent(id));
   if (!video) notFound();
   const related = (await listVideos({ source: video.source, pageSize: 5 })).items.filter((item) => item.id !== video.id).slice(0, 4);
   const externalUrl =
