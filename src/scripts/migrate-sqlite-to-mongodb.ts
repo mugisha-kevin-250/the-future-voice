@@ -93,7 +93,17 @@ async function main() {
     ]);
 
     const legacyMedia = readRows(sqlite, 'media_assets');
-    const mediaCollection = db.collection<{ _id: string; id: string; sourceSqliteId?: string; sizeBytes?: number }>('media_assets');
+    const mediaCollection = db.collection<{
+      _id: string;
+      id: string;
+      sourceSqliteId?: string;
+      sizeBytes?: number;
+      kind: 'video' | 'image';
+      originalName: string;
+      mimeType: string;
+      storedPath: string;
+      createdAt: string;
+    }>('media_assets');
     const bucket = new GridFSBucket(db, { bucketName: 'media' });
     const mediaIdMap = new Map<string, string>();
     const existingMedia = await mediaCollection
