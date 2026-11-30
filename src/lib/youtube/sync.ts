@@ -1,10 +1,9 @@
-import { mkdir, open, readFile, stat, unlink } from 'node:fs/promises';
+import { open, readFile, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 
 import { ApiError } from '../api';
-import { databasePath } from '../env';
-import { getDatabase, nowIso } from '../db';
-import { getSyncState, updateSyncState, upsertYoutubeVideo } from '../repository';
+import { nowIso } from '../db';
+import { countYoutubeVideos, getSyncState, updateSyncState, upsertYoutubeVideo } from '../repository';
 import {
   bestYoutubeThumbnail,
   fetchUploadsPage,
@@ -28,16 +27,8 @@ function processIsAlive(pid: number) {
 }
 
 async function acquireSyncLock() {
-  // Keep the lock beside the SQLite database so the web process and worker
-  // coordinate through the same Render persistent disk.
-  const directory = path.dirname(databasePath());
-  try {
-    await stat(directory);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    await mkdir(directory, { recursive: true });
-  }
-  const lockPath = path.join(directory, 'youtube-sync.lock');
+  // Both processes in one Render service share /tmp; durable state is stored in MongoDB.
+  const lockPath = path.join('/tmp', 'the-future-voice-youtube-sync.lock');
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -93,7 +84,7 @@ async function releaseSyncLock(lockPath: string) {
   });
 }
 
-function importVideo(item: YoutubeVideoApiItem) {
+async function importVideo(item: YoutubeVideoApiItem) {
   if (!item.id || !item.snippet?.title || !item.snippet.publishedAt) {
     throw new ApiError('YouTube returned incomplete video metadata. Import was stopped.', 502);
   }
@@ -102,7 +93,7 @@ function importVideo(item: YoutubeVideoApiItem) {
     throw new ApiError('YouTube returned an invalid publication date.', 502);
   }
 
-  return upsertYoutubeVideo({
+  return await upsertYoutubeVideo({
     youtubeId: item.id,
     source: 'youtube',
     title: item.snippet.title,
@@ -124,14 +115,6 @@ function importVideo(item: YoutubeVideoApiItem) {
   });
 }
 
-function youtubeVideoCount() {
-  return (
-    getDatabase().prepare("SELECT COUNT(*) AS count FROM videos WHERE source = 'youtube'").get() as {
-      count: number;
-    }
-  ).count;
-}
-
 export async function runYoutubeSync(mode: 'recent' | 'full' = 'recent') {
   if (mode !== 'recent' && mode !== 'full') throw new ApiError('Invalid synchronization mode.');
 
@@ -143,7 +126,7 @@ export async function runYoutubeSync(mode: 'recent' | 'full' = 'recent') {
 
     // This update is deliberately inside try/finally. Previously, a database
     // initialization error here left the lock behind indefinitely.
-    updateSyncState({
+    await updateSyncState({
       status: 'running',
       mode,
       lastAttemptAt: startedAt,
@@ -180,17 +163,17 @@ export async function runYoutubeSync(mode: 'recent' | 'full' = 'recent') {
     const videos = await fetchYoutubeVideos(ids, channel.id);
 
     for (const video of videos) {
-      const result = importVideo(video);
+      const result = await importVideo(video);
       if (result === 'added') videosAdded += 1;
       else videosUpdated += 1;
     }
 
     const finishedAt = nowIso();
-    updateSyncState({
+    await updateSyncState({
       status: 'success',
       videosAdded,
       videosUpdated,
-      totalVideos: youtubeVideoCount(),
+      totalVideos: await countYoutubeVideos(),
       lastSuccessAt: finishedAt,
       lastError: null,
       finishedAt,
@@ -200,10 +183,10 @@ export async function runYoutubeSync(mode: 'recent' | 'full' = 'recent') {
       mode,
       videosAdded,
       videosUpdated,
-      totalVideos: youtubeVideoCount(),
+      totalVideos: await countYoutubeVideos(),
       channelId: channel.id,
       finishedAt,
-      lastAttemptAt: getSyncState().lastAttemptAt,
+      lastAttemptAt: (await getSyncState()).lastAttemptAt,
     };
   } catch (error) {
     const message =
@@ -212,10 +195,10 @@ export async function runYoutubeSync(mode: 'recent' | 'full' = 'recent') {
     // Do not let a second database failure hide the original failure.
     if (lockPath) {
       try {
-        updateSyncState({
+        await updateSyncState({
           status: 'error',
           lastError: message,
-          totalVideos: youtubeVideoCount(),
+          totalVideos: await countYoutubeVideos(),
           finishedAt: nowIso(),
         });
       } catch (stateError) {
