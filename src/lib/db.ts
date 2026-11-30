@@ -30,7 +30,7 @@ export async function getDatabase(): Promise<Db> {
       const db = client.db(process.env.MONGODB_DB_NAME?.trim() || 'the_future_voice');
 
       await Promise.all([
-        db.collection('videos').createIndex({ youtubeId: 1 }, { unique: true, sparse: true }),
+        db.collection('videos').createIndex({ youtubeId: 1 }, { unique: true, partialFilterExpression: { youtubeId: { $type: 'string' } } }),
         db.collection('videos').createIndex({ status: 1, publishedAt: -1 }),
         db.collection('videos').createIndex({ source: 1, publishedAt: -1 }),
         db.collection('articles').createIndex({ slug: 1 }, { unique: true }),
