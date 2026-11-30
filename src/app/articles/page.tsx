@@ -5,8 +5,8 @@ import { listArticles } from '@/lib/repository';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Stories & Articles' };
 
-export default function ArticlesPage() {
-  const articles = listArticles({ pageSize: 24 });
+export default async function ArticlesPage() {
+  const articles = await listArticles({ pageSize: 24 });
   return (
     <div className="shell page-container">
       <header className="page-heading">
