@@ -1,15 +1,14 @@
-import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, stat, unlink } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import path from 'node:path';
 import busboy from 'busboy';
+import { GridFSBucket, ObjectId } from 'mongodb';
 import { randomUUID } from 'node:crypto';
 
 import { ApiError } from './api';
 import { requireAdmin } from './auth';
-import { getDatabase, nowIso } from './db';
-import { maxUploadBytes, uploadDirectory } from './env';
+import { getDatabase } from './db';
+import { maxMediaStorageBytes, maxUploadBytes } from './env';
+import { saveMediaAssets } from './repository';
 import type { MediaAsset } from './types';
 
 const extensions: Record<string, string> = {
@@ -28,6 +27,17 @@ interface SavedUpload {
   files: Partial<Record<'video' | 'thumbnail', MediaAsset>>;
 }
 
+function getBucket(db: Awaited<ReturnType<typeof getDatabase>>) {
+  return new GridFSBucket(db, { bucketName: 'media' });
+}
+
+async function removeGridFsFiles(ids: ObjectId[]) {
+  if (!ids.length) return;
+  const db = await getDatabase();
+  const bucket = getBucket(db);
+  await Promise.all(ids.map((id) => bucket.delete(id).catch(() => undefined)));
+}
+
 export async function parseUploads(request: Request): Promise<SavedUpload> {
   const contentType = request.headers.get('content-type') || '';
   if (!contentType.toLowerCase().startsWith('multipart/form-data')) {
@@ -35,7 +45,8 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
   }
   if (!request.body) throw new ApiError('The upload body is empty.', 400);
 
-  await mkdir(uploadDirectory(), { recursive: true });
+  const db = await getDatabase();
+  const bucket = getBucket(db);
   const parser = busboy({
     headers: Object.fromEntries(request.headers.entries()),
     limits: {
@@ -50,7 +61,7 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
 
   const fields: Record<string, string> = Object.create(null) as Record<string, string>;
   const files: SavedUpload['files'] = {};
-  const writtenPaths: string[] = [];
+  const uploadedIds: ObjectId[] = [];
   const activeFiles = new Set<Readable>();
   const seenFileFields = new Set<string>();
   const pending: Promise<void>[] = [];
@@ -58,7 +69,10 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
   let finishedParsing = false;
 
   const result = new Promise<SavedUpload>((resolve, reject) => {
-    const cleanup = () => Promise.all(writtenPaths.map((file) => unlink(file).catch(() => undefined)));
+    const cleanup = async () => {
+      await removeGridFsFiles(uploadedIds);
+    };
+
     const fail = (error: unknown) => {
       if (settled) return;
       settled = true;
@@ -70,7 +84,7 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
     parser.on('field', (name, value, info) => {
       if (settled) return;
       if ((info as { truncated?: boolean }).truncated) {
-        fail(new ApiError('A form field is too large.'));
+        fail(new ApiError('A form field is too large.', 413));
         return;
       }
       fields[name] = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
@@ -88,46 +102,46 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
       }
       if (seenFileFields.has(field)) {
         file.resume();
-        fail(new ApiError(`Only one ${field} file is allowed.`));
+        fail(new ApiError('Only one ' + field + ' file is allowed.'));
         return;
       }
       seenFileFields.add(field);
       if (!extensions[info.mimeType]) {
         file.resume();
-        fail(new ApiError(`Unsupported ${field} file type: ${info.mimeType || 'unknown'}.`));
+        fail(new ApiError('Unsupported ' + field + ' file type: ' + (info.mimeType || 'unknown') + '.'));
         return;
       }
 
       activeFiles.add(file);
       const task = (async () => {
-        const id = randomUUID();
-        const filename = `${id}${extensions[info.mimeType]}`;
-        const destination = path.join(
-          /* turbopackIgnore: true */ uploadDirectory(),
-          filename,
-        );
+        const id = new ObjectId();
+        const filename = randomUUID() + extensions[info.mimeType];
         const kind = field === 'video' ? 'video' : 'image';
         let size = 0;
-        const writeStream = createWriteStream(destination, { flags: 'wx' });
-        writtenPaths.push(destination);
         file.on('data', (chunk: Buffer) => {
           size += chunk.length;
         });
-        await pipeline(file, writeStream);
+
+        const upload = bucket.openUploadStream(filename, {
+          id,
+          metadata: { kind, mimeType: info.mimeType },
+        });
+        await pipeline(file, upload);
         activeFiles.delete(file);
+        uploadedIds.push(id);
 
         if ((file as typeof file & { truncated?: boolean }).truncated) {
-          throw new ApiError(`The ${field} file exceeds the upload size limit.`);
+          throw new ApiError('The ' + field + ' file exceeds the upload size limit.', 413);
         }
 
         files[field] = {
-          id,
+          id: id.toHexString(),
           kind,
           originalName: String(info.filename || filename).slice(0, 255),
           mimeType: info.mimeType,
           sizeBytes: size,
-          storedPath: destination,
-          createdAt: nowIso(),
+          storedPath: 'gridfs:' + id.toHexString(),
+          createdAt: new Date().toISOString(),
         };
       })().catch((error: unknown) => {
         activeFiles.delete(file);
@@ -137,8 +151,8 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
     });
 
     parser.on('filesLimit', () => fail(new ApiError('Only one video and one thumbnail may be uploaded.')));
-    parser.on('fieldsLimit', () => fail(new ApiError('Too many form fields.')));
-    parser.on('partsLimit', () => fail(new ApiError('Too many upload parts.')));
+    parser.on('fieldsLimit', () => fail(new ApiError('Too many form fields.', 413)));
+    parser.on('partsLimit', () => fail(new ApiError('Too many upload parts.', 413)));
     parser.on('error', fail);
     parser.on('close', () => {
       if (!settled && !finishedParsing) {
@@ -149,39 +163,27 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
     parser.on('finish', () => {
       finishedParsing = true;
       void Promise.all(pending)
-        .then(() => {
+        .then(async () => {
           if (settled) return;
-          try {
-            const database = getDatabase();
-            database.exec('BEGIN');
-            try {
-              for (const asset of Object.values(files)) {
-                if (!asset) continue;
-                database
-                  .prepare(
-                    `INSERT INTO media_assets (id, kind, original_name, mime_type, size_bytes, stored_path, created_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                  )
-                  .run(
-                    asset.id,
-                    asset.kind,
-                    asset.originalName,
-                    asset.mimeType,
-                    asset.sizeBytes,
-                    asset.storedPath,
-                    asset.createdAt,
-                  );
-              }
-              database.exec('COMMIT');
-            } catch (error) {
-              database.exec('ROLLBACK');
-              throw error;
-            }
-            settled = true;
-            resolve({ fields, files });
-          } catch (error) {
-            fail(error);
+
+          const current = await db
+            .collection<MediaAsset>('media_assets')
+            .aggregate<{ totalBytes: number }>([
+              { $group: { _id: null, totalBytes: { $sum: '$sizeBytes' } } },
+            ])
+            .toArray();
+          const currentBytes = current[0]?.totalBytes || 0;
+          const newBytes = Object.values(files).reduce((total, asset) => total + (asset?.sizeBytes || 0), 0);
+          if (currentBytes + newBytes > maxMediaStorageBytes()) {
+            throw new ApiError(
+              'This upload would exceed the configured MongoDB media-storage limit. Remove older uploaded media or increase MAX_MEDIA_STORAGE_MB.',
+              413,
+            );
           }
+
+          await saveMediaAssets(Object.values(files).filter((asset): asset is MediaAsset => Boolean(asset)));
+          settled = true;
+          resolve({ fields, files });
         })
         .catch(fail);
     });
@@ -193,55 +195,35 @@ export async function parseUploads(request: Request): Promise<SavedUpload> {
   return result;
 }
 
-export function getMediaAsset(id: string) {
-  const row = getDatabase().prepare('SELECT * FROM media_assets WHERE id = ?').get(id) as
-    | (Omit<MediaAsset, 'originalName' | 'mimeType' | 'sizeBytes' | 'storedPath' | 'createdAt'> & {
-        original_name: string;
-        mime_type: string;
-        size_bytes: number;
-        stored_path: string;
-        created_at: string;
-      })
-    | undefined;
-
-  if (!row) return null;
-  return {
-    id: row.id,
-    kind: row.kind,
-    originalName: row.original_name,
-    mimeType: row.mime_type,
-    sizeBytes: row.size_bytes,
-    storedPath: row.stored_path,
-    createdAt: row.created_at,
-  } satisfies MediaAsset;
-}
-
-export function isMediaPublic(id: string) {
-  const asset = getMediaAsset(id);
-  if (!asset) return false;
-  const database = getDatabase();
-  if (asset.kind === 'video') {
-    return Boolean(
-      database
-        .prepare("SELECT id FROM videos WHERE media_id = ? AND status = 'published' LIMIT 1")
-        .get(id),
-    );
-  }
-  return Boolean(
-    database
-      .prepare("SELECT id FROM videos WHERE thumbnail_media_id = ? AND status = 'published' LIMIT 1")
-      .get(id),
+export async function getMediaAsset(id: string): Promise<MediaAsset | null> {
+  if (!/^[a-f\d]{24}$/i.test(id)) return null;
+  const db = await getDatabase();
+  return db.collection<MediaAsset & { _id: string }>('media_assets').findOne(
+    { id },
+    { projection: { _id: 0 } },
   );
 }
 
-function resolveMediaPath(asset: MediaAsset) {
-  const root = uploadDirectory();
-  const resolved = path.resolve(asset.storedPath);
-  const relative = path.relative(root, resolved);
-  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new ApiError('Stored media path is invalid.', 500);
+export async function isMediaPublic(id: string) {
+  const asset = await getMediaAsset(id);
+  if (!asset) return false;
+  const db = await getDatabase();
+  if (asset.kind === 'video') {
+    return Boolean(await db.collection('videos').findOne({ mediaId: id, status: 'published' }, { projection: { _id: 1 } }));
   }
-  return resolved;
+  return Boolean(
+    await db.collection('videos').findOne(
+      { thumbnailMediaId: id, status: 'published' },
+      { projection: { _id: 1 } },
+    ),
+  );
+}
+
+export async function openMediaStream(id: string, start = 0, end?: number) {
+  if (!/^[a-f\d]{24}$/i.test(id)) throw new ApiError('Media not found.', 404);
+  const db = await getDatabase();
+  const options = end === undefined ? { start } : { start, end };
+  return getBucket(db).openDownloadStream(new ObjectId(id), options);
 }
 
 function parseRange(value: string | null, size: number) {
@@ -269,15 +251,11 @@ function parseRange(value: string | null, size: number) {
 }
 
 export async function mediaResponse(id: string, request: Request) {
-  const asset = getMediaAsset(id);
+  const asset = await getMediaAsset(id);
   if (!asset) throw new ApiError('Media not found.', 404);
-  if (!isMediaPublic(id)) await requireAdmin(request);
+  if (!(await isMediaPublic(id))) await requireAdmin(request);
 
-  const filePath = resolveMediaPath(asset);
-  const fileStat = await stat(filePath);
-  if (!fileStat.isFile()) throw new ApiError('Media not found.', 404);
-
-  const { start, end, status } = parseRange(request.headers.get('range'), fileStat.size);
+  const { start, end, status } = parseRange(request.headers.get('range'), asset.sizeBytes);
   const length = end - start + 1;
   const headers = new Headers({
     'Content-Type': asset.mimeType,
@@ -285,16 +263,15 @@ export async function mediaResponse(id: string, request: Request) {
     'Accept-Ranges': 'bytes',
     'Cache-Control': 'public, max-age=31536000, immutable',
     'X-Content-Type-Options': 'nosniff',
-    'Content-Disposition': `inline; filename="media${extensions[asset.mimeType] || ''}"`,
+    'Content-Disposition': 'inline; filename="media' + (extensions[asset.mimeType] || '') + '"',
   });
 
   if (status === 206) {
-    headers.set('Content-Range', `bytes ${start}-${end}/${fileStat.size}`);
+    headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + asset.sizeBytes);
   }
-
   if (request.method === 'HEAD') return new Response(null, { status, headers });
 
-  const stream = createReadStream(filePath, { start, end });
+  const stream = await openMediaStream(id, start, end + 1);
   const body = Readable.toWeb(stream) as ReadableStream;
   return new Response(body, { status, headers });
 }
