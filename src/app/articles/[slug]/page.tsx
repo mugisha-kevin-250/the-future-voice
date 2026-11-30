@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ArticleDetailPage({ params }: Props) {
   const { slug } = await params;
-  const article = getArticleBySlug(decodeURIComponent(slug));
+  const article = await getArticleBySlug(decodeURIComponent(slug));
   if (!article) notFound();
   const more = (await listArticles({ pageSize: 4 })).items.filter((item) => item.id !== article.id).slice(0, 3);
 
