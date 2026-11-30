@@ -219,6 +219,25 @@ export async function isMediaPublic(id: string) {
   );
 }
 
+export async function deleteMediaAsset(id: string) {
+  if (!/^[a-f\\d]{24}$/i.test(id)) return false;
+  const asset = await getMediaAsset(id);
+  if (!asset) return false;
+
+  const db = await getDatabase();
+  const [videoReference, thumbnailReference] = await Promise.all([
+    db.collection('videos').findOne({ mediaId: id }, { projection: { _id: 1 } }),
+    db.collection('videos').findOne({ thumbnailMediaId: id }, { projection: { _id: 1 } }),
+  ]);
+  if (videoReference || thumbnailReference) return false;
+
+  const objectId = new ObjectId(id);
+  const fileExists = await db.collection('media.files').findOne({ _id: objectId }, { projection: { _id: 1 } });
+  if (fileExists) await getBucket(db).delete(objectId);
+  await db.collection('media_assets').deleteOne({ id });
+  return true;
+}
+
 export async function openMediaStream(id: string, start = 0, end?: number) {
   if (!/^[a-f\d]{24}$/i.test(id)) throw new ApiError('Media not found.', 404);
   const db = await getDatabase();
