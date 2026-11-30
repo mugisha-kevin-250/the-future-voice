@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { ApiError } from '../api';
 import { getMediaAsset, openMediaStream } from '../media';
 import { youtubeConfig } from '../env';
-import { getVideo, saveChannelProfile } from '../repository';
+import { getChannelProfile, getVideo, saveChannelProfile } from '../repository';
 import type { ChannelProfile } from '../types';
 
 const API_BASE = 'https://www.googleapis.com/youtube/v3';
@@ -158,12 +158,14 @@ export async function resolveOfficialChannel(): Promise<YoutubeChannel> {
 
 export async function getVerifiedOfficialChannel() {
   const config = youtubeConfig();
-  if (!config.channelId) {
-    throw new ApiError('YOUTUBE_CHANNEL_ID is not configured. Resolve the official channel first.', 503);
+  const storedProfile = await getChannelProfile();
+  const expectedChannelId = config.channelId || storedProfile?.channelId || '';
+  if (!expectedChannelId) {
+    throw new ApiError('Resolve the official YouTube channel first.', 503);
   }
 
   const channel = await resolveOfficialChannel();
-  if (channel.id !== config.channelId) {
+  if (channel.id !== expectedChannelId) {
     throw new ApiError(
       'The configured channel ID does not match the official handle. Synchronization was stopped.',
       409,
@@ -288,8 +290,10 @@ export async function verifyAccessTokenChannel(accessToken: string, channelId: s
 
 export async function verifyUploadAuthorization() {
   const config = youtubeConfig();
-  if (!config.channelId) {
-    return { enabled: false, reason: 'Resolve and configure the official channel ID first.' };
+  const storedProfile = await getChannelProfile();
+  const channelId = config.channelId || storedProfile?.channelId || '';
+  if (!channelId) {
+    return { enabled: false, reason: 'Resolve the official YouTube channel first.' };
   }
   if (!config.clientId || !config.clientSecret || !config.refreshToken) {
     return { enabled: false, reason: 'Connect the official channel with OAuth before uploading.' };
@@ -345,7 +349,6 @@ export async function uploadLocalVideoToYoutube(input: {
 
   const accessToken = await getYoutubeAccessToken();
   const fileSize = asset.sizeBytes;
-  const mediaStream = await openMediaStream(asset.id, 0, fileSize);
   const metadata = {
     snippet: {
       title: input.title.slice(0, 100),
@@ -374,6 +377,7 @@ export async function uploadLocalVideoToYoutube(input: {
   const uploadUrl = startResponse.headers.get('location');
   if (!uploadUrl) throw new ApiError('YouTube did not return a resumable upload URL.', 502);
 
+  const mediaStream = await openMediaStream(asset.id, 0, fileSize);
   const uploadResponse = await fetch(uploadUrl, {
     method: 'PUT',
     headers: {
