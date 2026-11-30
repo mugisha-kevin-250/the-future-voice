@@ -12,7 +12,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const article = getArticleBySlug(decodeURIComponent(slug));
+  const article = await getArticleBySlug(decodeURIComponent(slug));
   return { title: article?.title || 'Story not found', description: article?.excerpt || undefined };
 }
 
@@ -20,7 +20,7 @@ export default async function ArticleDetailPage({ params }: Props) {
   const { slug } = await params;
   const article = getArticleBySlug(decodeURIComponent(slug));
   if (!article) notFound();
-  const more = listArticles({ pageSize: 4 }).items.filter((item) => item.id !== article.id).slice(0, 3);
+  const more = (await listArticles({ pageSize: 4 })).items.filter((item) => item.id !== article.id).slice(0, 3);
 
   return (
     <div className="shell page-container article-detail-page">
