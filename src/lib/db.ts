@@ -111,7 +111,19 @@ export function getDatabase() {
 
   const resolvedPath = databasePath();
   if (resolvedPath !== ':memory:') {
-    mkdirSync(path.dirname(resolvedPath), { recursive: true });
+    const directory = path.dirname(resolvedPath);
+    try {
+      mkdirSync(directory, { recursive: true });
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
+        throw new Error(
+          `Cannot write to the database directory "${directory}" ( ${code} ). On Render, attach or repair the persistent disk mounted at /var/data; do not move SQLite to temporary storage, because that would risk losing videos and uploads.`,
+          { cause: error },
+        );
+      }
+      throw error;
+    }
   }
 
   const database = new DatabaseSync(resolvedPath);
