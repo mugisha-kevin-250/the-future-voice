@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     await requireAdmin(request);
     const url = new URL(request.url);
     return Response.json(
-      listVideos({
+      await listVideos({
         search: url.searchParams.get('search') || '',
         source: url.searchParams.get('source') === 'local' ? 'local' : 'all',
         status: 'all',
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     }
     const privacyStatus = requestedPrivacy as 'private' | 'unlisted' | 'public';
 
-    localVideoId = createLocalVideo({
+    localVideoId = await createLocalVideo({
       title,
       description,
       mediaId: files.video.id,
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
           description,
           privacyStatus,
         });
-        updateVideo(localVideoId, {
+        await updateVideo(localVideoId, {
           publishedYoutubeId: uploaded.youtubeId,
           youtubeUploadStatus: 'uploaded',
           youtubeUploadError: null,
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
         };
       } catch (error) {
         const message = error instanceof Error ? error.message : 'YouTube upload failed.';
-        updateVideo(localVideoId, {
+        await updateVideo(localVideoId, {
           youtubeUploadStatus: 'error',
           youtubeUploadError: message,
         });
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     }
 
     return Response.json(
-      { ok: true, video: getVideo(localVideoId, true), youtube: youtubeResult },
+      { ok: true, video: await getVideo(localVideoId, true), youtube: youtubeResult },
       { status: 201 },
     );
   } catch (error) {
