@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     return Response.json(
-      listArticles({
+      await listArticles({
         page: Number(url.searchParams.get('page') || '1'),
         pageSize: Number(url.searchParams.get('pageSize') || '12'),
       }),
