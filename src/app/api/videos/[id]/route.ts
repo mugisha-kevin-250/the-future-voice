@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const video = getVideo(decodeURIComponent(id));
+    const video = await getVideo(decodeURIComponent(id));
     if (!video) throw new ApiError('Video not found.', 404);
     return Response.json({ video }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
