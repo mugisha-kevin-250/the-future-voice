@@ -59,7 +59,7 @@ export async function DELETE(request: Request, context: Context) {
   try {
     await requireAdmin(request);
     const { id } = await context.params;
-    const video = getVideo(decodeURIComponent(id), true);
+    const video = await getVideo(decodeURIComponent(id), true);
     if (!video) throw new ApiError('Video not found.', 404);
     if (video.source === 'youtube') {
       throw new ApiError('Synchronized YouTube videos cannot be deleted. You can unpublish them instead.', 409);
