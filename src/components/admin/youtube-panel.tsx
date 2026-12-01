@@ -29,6 +29,7 @@ export function YoutubePanel() {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,6 +84,29 @@ export function YoutubePanel() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Synchronization failed.');
       await load();
+    } finally {
+      setBusy('');
+    }
+  }
+
+
+  async function addVideoLink() {
+    setBusy('add-link');
+    setError('');
+    setMessage('');
+    try {
+      const response = await fetch('/api/admin/youtube/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: videoUrl }),
+      });
+      if (!response.ok) await responseError(response);
+      const payload = await response.json();
+      setMessage(`Video added to the website: ${payload.video.title}`);
+      setVideoUrl('');
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Video link could not be added.');
     } finally {
       setBusy('');
     }
@@ -165,6 +189,27 @@ export function YoutubePanel() {
       </div>
 
       <div className="admin-action-grid">
+
+        <div className="action-card">
+          <Link2 size={22} />
+          <h3>Add a YouTube video link</h3>
+          <p>Paste a video URL from the official channel. The system checks channel ownership, imports its title and thumbnail, and publishes it in the website library.</p>
+          <form onSubmit={(event) => { event.preventDefault(); void addVideoLink(); }}>
+            <label className="form-label" htmlFor="youtube-video-url">YouTube video URL</label>
+            <input
+              id="youtube-video-url"
+              className="form-input"
+              type="url"
+              value={videoUrl}
+              onChange={(event) => setVideoUrl(event.target.value)}
+              placeholder="https://www.youtube.com/watch?v=..."
+              required
+            />
+            <button type="submit" className="button button-accent" disabled={Boolean(busy) || !videoUrl.trim() || !status?.configuration.apiKeyConfigured}>
+              {busy === 'add-link' ? <LoaderCircle size={17} className="spin" /> : <Link2 size={17} />} Add video to website
+            </button>
+          </form>
+        </div>
         <div className="action-card">
           <CloudCog size={22} />
           <h3>Resolve channel ID</h3>
