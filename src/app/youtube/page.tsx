@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ChannelSection } from '@/components/channel-section';
 import { VideosBrowser } from '@/components/videos-browser';
 import { getChannelProfile, getSyncState, listVideos } from '@/lib/repository';
-import type { Video } from '@/lib/types';
+import type { ChannelProfile, Video } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Official YouTube Channel' };
@@ -16,7 +16,7 @@ const emptyVideos = {
 };
 
 export default async function YoutubePage() {
-  let channel = null;
+  let channel: ChannelProfile | null = null;
   let lastSuccessAt: string | null = null;
   let videos = emptyVideos;
   let databaseAvailable = true;
