@@ -6,7 +6,13 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Stories & Articles' };
 
 export default async function ArticlesPage() {
-  let articles = { items: [], total: 0, page: 1, pageSize: 24, totalPages: 1 };
+  let articles: Awaited<ReturnType<typeof listArticles>> = {
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 24,
+    totalPages: 1,
+  };
   let databaseAvailable = true;
 
   try {
