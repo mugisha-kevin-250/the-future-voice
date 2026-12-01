@@ -84,7 +84,7 @@ async function releaseSyncLock(lockPath: string) {
   });
 }
 
-async function importVideo(item: YoutubeVideoApiItem) {
+export async function importVideo(item: YoutubeVideoApiItem) {
   if (!item.id || !item.snippet?.title || !item.snippet.publishedAt) {
     throw new ApiError('YouTube returned incomplete video metadata. Import was stopped.', 502);
   }
