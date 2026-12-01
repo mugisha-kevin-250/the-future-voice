@@ -10,17 +10,49 @@ import { getChannelProfile, getSyncState, listArticles, listVideos } from '@/lib
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [videos, articles, channel, sync] = await Promise.all([
-    listVideos({ pageSize: 7 }),
-    listArticles({ pageSize: 3 }),
-    getChannelProfile(),
-    getSyncState(),
-  ]);
+  const emptyVideos = { items: [], total: 0, page: 1, pageSize: 7, totalPages: 1 };
+  const emptyArticles = { items: [], total: 0, page: 1, pageSize: 3, totalPages: 1 };
+  const emptySync = {
+    status: 'idle' as const,
+    mode: null,
+    lastAttemptAt: null,
+    lastSuccessAt: null,
+    lastError: null,
+    videosAdded: 0,
+    videosUpdated: 0,
+    totalVideos: 0,
+    startedAt: null,
+    finishedAt: null,
+  };
+
+  let videos = emptyVideos;
+  let articles = emptyArticles;
+  let channel = null;
+  let sync = emptySync;
+  let databaseAvailable = true;
+
+  try {
+    [videos, articles, channel, sync] = await Promise.all([
+      listVideos({ pageSize: 7 }),
+      listArticles({ pageSize: 3 }),
+      getChannelProfile(),
+      getSyncState(),
+    ]);
+  } catch (error) {
+    databaseAvailable = false;
+    console.error('[homepage] Database unavailable; rendering public fallback:', error);
+  }
+
   const featured = videos.items[0] || null;
   const latest = featured ? videos.items.slice(1) : [];
 
   return (
     <>
+      {!databaseAvailable && (
+        <div className="shell" role="status" style={{ paddingTop: '1rem' }}>
+          <p className="inline-empty">The live library is temporarily unavailable. Please check back soon.</p>
+        </div>
+      )}
       <section className="home-hero shell">
         <div className="hero-copy">
           <p className="eyebrow"><Radio size={15} /> THE OFFICIAL HOME OF THE FUTURE VOICE</p>
