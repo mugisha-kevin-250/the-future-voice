@@ -1,6 +1,7 @@
 import '@/lib/env';
 import { syncIntervalMs } from '@/lib/env';
 import { ApiError } from '@/lib/api';
+import { countYoutubeVideos } from '@/lib/repository';
 import { runYoutubeSync } from '@/lib/youtube/sync';
 
 let running = false;
@@ -10,7 +11,9 @@ async function tick() {
   if (running || stopped) return;
   running = true;
   try {
-    const result = await runYoutubeSync('recent');
+    const existingVideos = await countYoutubeVideos();
+    const mode = existingVideos === 0 ? 'full' : 'recent';
+    const result = await runYoutubeSync(mode);
     console.log(
       `[${new Date().toISOString()}] YouTube sync complete: ${result.videosAdded} added, ${result.videosUpdated} updated.`,
     );
