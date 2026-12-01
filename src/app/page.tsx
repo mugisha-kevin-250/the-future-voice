@@ -6,14 +6,19 @@ import { VideoCard } from '@/components/video-card';
 import { VideoPlayer } from '@/components/video-player';
 import { OFFICIAL_CHANNEL } from '@/lib/constants';
 import { getChannelProfile, getSyncState, listArticles, listVideos } from '@/lib/repository';
+import type { Article, ChannelProfile, SyncState, Video } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const emptyVideos = { items: [], total: 0, page: 1, pageSize: 7, totalPages: 1 };
-  const emptyArticles = { items: [], total: 0, page: 1, pageSize: 3, totalPages: 1 };
-  const emptySync = {
-    status: 'idle' as const,
+  const emptyVideos: { items: Video[]; total: number; page: number; pageSize: number; totalPages: number } = {
+    items: [], total: 0, page: 1, pageSize: 7, totalPages: 1,
+  };
+  const emptyArticles: { items: Article[]; total: number; page: number; pageSize: number; totalPages: number } = {
+    items: [], total: 0, page: 1, pageSize: 3, totalPages: 1,
+  };
+  const emptySync: SyncState = {
+    status: 'idle',
     mode: null,
     lastAttemptAt: null,
     lastSuccessAt: null,
@@ -27,7 +32,7 @@ export default async function HomePage() {
 
   let videos = emptyVideos;
   let articles = emptyArticles;
-  let channel = null;
+  let channel: ChannelProfile | null = null;
   let sync = emptySync;
   let databaseAvailable = true;
 
