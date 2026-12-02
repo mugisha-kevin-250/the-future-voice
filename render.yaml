@@ -16,7 +16,7 @@ services:
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB_NAME
-        value: the_future_voice
+        value: kkk-kkk-1
       - key: MAX_MEDIA_STORAGE_MB
         value: "350"
       - key: MAX_UPLOAD_MB
