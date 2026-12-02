@@ -1,6 +1,6 @@
 import { errorResponse, readJson, requiredString } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth';
-import { fetchYoutubeVideos, getVerifiedOfficialChannel } from '@/lib/youtube/client';
+import { fetchYoutubeVideos } from '@/lib/youtube/client';
 import { importVideo } from '@/lib/youtube/sync';
 
 export const dynamic = 'force-dynamic';
@@ -35,8 +35,9 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const url = requiredString(body, 'url', { max: 500, label: 'YouTube URL' });
     const videoId = extractYoutubeId(url);
-    const channel = await getVerifiedOfficialChannel();
-    const videos = await fetchYoutubeVideos([videoId], channel.id);
+    // Admin-submitted links may point to any public, embeddable YouTube video.
+    // Official-channel sync continues to enforce channel ownership separately.
+    const videos = await fetchYoutubeVideos([videoId]);
     const video = videos[0];
     if (!video) throw new Error('YouTube could not find a public video for that link.');
     const result = await importVideo(video);
