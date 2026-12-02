@@ -174,7 +174,7 @@ export async function getVerifiedOfficialChannel() {
   return channel;
 }
 
-export async function fetchYoutubeVideos(ids: string[], expectedChannelId: string) {
+export async function fetchYoutubeVideos(ids: string[], expectedChannelId?: string) {
   const unique = [...new Set(ids.filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id)))];
   const videos: YoutubeVideoApiItem[] = [];
 
@@ -189,7 +189,7 @@ export async function fetchYoutubeVideos(ids: string[], expectedChannelId: strin
   }
 
   for (const video of videos) {
-    if (video.snippet?.channelId !== expectedChannelId) {
+    if (expectedChannelId && video.snippet?.channelId !== expectedChannelId) {
       throw new ApiError('A video from a different channel was detected. Import was stopped.', 409);
     }
   }
