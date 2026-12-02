@@ -192,8 +192,8 @@ export function YoutubePanel() {
 
         <div className="action-card">
           <Link2 size={22} />
-          <h3>Add a YouTube video link</h3>
-          <p>Paste a video URL from the official channel. The system checks channel ownership, imports its title and thumbnail, and publishes it in the website library.</p>
+          <h3>Add any public YouTube video link</h3>
+          <p>Paste a public YouTube video URL. The system imports its title and thumbnail and adds an embedded player to the website video library.</p>
           <form onSubmit={(event) => { event.preventDefault(); void addVideoLink(); }}>
             <label className="form-label" htmlFor="youtube-video-url">YouTube video URL</label>
             <input
@@ -206,7 +206,7 @@ export function YoutubePanel() {
               required
             />
             <button type="submit" className="button button-accent" disabled={Boolean(busy) || !videoUrl.trim() || !status?.configuration.apiKeyConfigured}>
-              {busy === 'add-link' ? <LoaderCircle size={17} className="spin" /> : <Link2 size={17} />} Add video to website
+              {busy === 'add-link' ? <LoaderCircle size={17} className="spin" /> : <Link2 size={17} />} Publish video on website
             </button>
           </form>
         </div>
