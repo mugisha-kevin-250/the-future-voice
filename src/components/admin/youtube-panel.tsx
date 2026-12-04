@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Youtube,
 } from 'lucide-react';
-import { formatDate } from '@/lib/constants';
+import { formatDate, OFFICIAL_CHANNEL } from '@/lib/constants';
 import type { YoutubeStatus } from './types';
 
 async function responseError(response: Response) {
