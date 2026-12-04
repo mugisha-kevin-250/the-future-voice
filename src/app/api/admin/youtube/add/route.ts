@@ -13,7 +13,7 @@ function extractYoutubeId(value: string) {
     throw new Error('Enter a valid YouTube video URL.');
   }
 
-  const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+  const host = url.hostname.toLowerCase().replace(/^www[.]/, '');
   if (host === 'youtu.be') {
     const id = url.pathname.split('/').filter(Boolean)[0] || '';
     if (/^[A-Za-z0-9_-]{11}$/.test(id)) return id;
