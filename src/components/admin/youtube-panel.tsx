@@ -15,7 +15,6 @@ import {
   Youtube,
 } from 'lucide-react';
 import { formatDate } from '@/lib/constants';
-import { OFFICIAL_CHANNEL } from '@/lib/constants';
 import type { YoutubeStatus } from './types';
 
 async function responseError(response: Response) {
@@ -122,7 +121,7 @@ export function YoutubePanel() {
         <div>
           <p className="eyebrow"><Youtube size={15} /> OFFICIAL CHANNEL INTEGRATION</p>
           <h2>YouTube synchronization</h2>
-          <p>Only {OFFICIAL_CHANNEL.handleAt} is permitted. The channel ID is verified against the handle before every import.</p>
+          <p>Add individual public YouTube videos to the website without a Data API key. Official-channel synchronization and uploads are managed separately.</p>
         </div>
         <button type="button" className="button button-ghost small" onClick={() => void load()} disabled={loading}>
           <RefreshCw size={15} className={loading ? 'spin' : ''} /> Refresh status
@@ -193,7 +192,7 @@ export function YoutubePanel() {
         <div className="action-card">
           <Link2 size={22} />
           <h3>Add any public YouTube video link</h3>
-          <p>Paste a public YouTube video URL. The system imports its title and thumbnail and adds an embedded player to the website video library.</p>
+          <p>Paste a public, embeddable YouTube URL. The website retrieves its title and thumbnail and publishes an embedded player. No YouTube Data API key is needed for this action.</p>
           <form onSubmit={(event) => { event.preventDefault(); void addVideoLink(); }}>
             <label className="form-label" htmlFor="youtube-video-url">YouTube video URL</label>
             <input
@@ -205,7 +204,7 @@ export function YoutubePanel() {
               placeholder="https://www.youtube.com/watch?v=..."
               required
             />
-            <button type="submit" className="button button-accent" disabled={Boolean(busy) || !videoUrl.trim() || !status?.configuration.apiKeyConfigured}>
+            <button type="submit" className="button button-accent" disabled={Boolean(busy) || !videoUrl.trim()}>
               {busy === 'add-link' ? <LoaderCircle size={17} className="spin" /> : <Link2 size={17} />} Publish video on website
             </button>
           </form>
