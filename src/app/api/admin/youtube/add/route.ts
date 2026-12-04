@@ -21,8 +21,9 @@ function extractYoutubeId(value: string) {
 
   if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
     const fromQuery = url.searchParams.get('v') || '';
-    const fromPath = url.pathname.match(/^\\/(?:shorts|embed|live)\\/([A-Za-z0-9_-]{11})/);
-    const id = fromQuery || fromPath?.[1] || '';
+    const pathParts = url.pathname.split('/').filter(Boolean);
+    const fromPath = ['shorts', 'embed', 'live'].includes(pathParts[0] || '') ? pathParts[1] || '' : '';
+    const id = fromQuery || fromPath;
     if (/^[A-Za-z0-9_-]{11}$/.test(id)) return id;
   }
 
