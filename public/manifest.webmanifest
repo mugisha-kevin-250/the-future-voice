@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "The Future Voice Online TV",
+  "short_name": "Future Voice",
+  "description": "Official videos, independent uploads, articles and future-facing stories.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080b10",
+  "theme_color": "#080b10",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
