@@ -14,7 +14,13 @@ const emptyResult = {
   totalPages: 1,
 };
 
-export default async function VideosPage() {
+export default async function VideosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string }>;
+}) {
+  const params = await searchParams;
+  const initialSearch = typeof params.search === 'string' ? params.search.slice(0, 120) : '';
   let initial = emptyResult;
   let databaseAvailable = true;
 
@@ -38,7 +44,7 @@ export default async function VideosPage() {
           Please try again later.
         </p>
       ) : null}
-      <VideosBrowser initial={initial} />
+      <VideosBrowser initial={initial} initialSearch={initialSearch} />
     </div>
   );
 }
