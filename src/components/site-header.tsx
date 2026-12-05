@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Youtube } from 'lucide-react';
+import { Menu, Search, X, Youtube } from 'lucide-react';
 import { useState } from 'react';
 import { OFFICIAL_CHANNEL } from '@/lib/constants';
 
@@ -32,6 +32,12 @@ export function SiteHeader() {
             <small>ONLINE TV</small>
           </span>
         </Link>
+
+        <form className="header-search" action="/videos" method="get" role="search">
+          <Search size={17} aria-hidden="true" />
+          <input type="search" name="search" placeholder="Search videos and stories…" aria-label="Search videos and stories" />
+          <button type="submit" aria-label="Search"><Search size={17} /></button>
+        </form>
 
         <nav className={`main-nav ${open ? 'is-open' : ''}`} aria-label="Main navigation">
           {links.map((link) => {
