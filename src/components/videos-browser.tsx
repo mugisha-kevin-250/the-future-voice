@@ -16,14 +16,16 @@ interface VideoListResult {
 export function VideosBrowser({
   initial,
   fixedSource,
+  initialSearch = '',
 }: {
   initial: VideoListResult;
   fixedSource?: VideoSource;
+  initialSearch?: string;
 }) {
   const [result, setResult] = useState(initial);
   const [source, setSource] = useState<'all' | VideoSource>(fixedSource || 'all');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
