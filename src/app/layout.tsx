@@ -4,7 +4,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL('https://the-future-voice.onrender.com'),
   title: {
     default: 'THE FUTURE VOICE ONLINE TV',
     template: '%s | THE FUTURE VOICE ONLINE TV',
@@ -12,17 +12,30 @@ export const metadata: Metadata = {
   description:
     'Official videos, independent uploads, articles and future-facing stories from THE FUTURE VOICE ONLINE TV.',
   applicationName: 'THE FUTURE VOICE ONLINE TV',
-  icons: { icon: '/favicon.svg' },
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/app-icon.svg',
+    apple: '/app-icon.svg',
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Future Voice',
+    statusBarStyle: 'black-translucent',
+  },
   openGraph: {
     title: 'THE FUTURE VOICE ONLINE TV',
     description: 'The future starts with your voice.',
     type: 'website',
+    siteName: 'THE FUTURE VOICE ONLINE TV',
   },
 };
 
 export const viewport: Viewport = {
   themeColor: '#080b10',
   colorScheme: 'dark',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
