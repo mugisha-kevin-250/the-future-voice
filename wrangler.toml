@@ -1,0 +1,7 @@
+name = "the-future-voice-edge"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-11"
+workers_dev = true
+
+[vars]
+RENDER_ORIGIN = "https://the-future-voice.onrender.com"
