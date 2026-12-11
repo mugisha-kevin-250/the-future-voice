@@ -3179,3 +3179,71 @@ html[data-theme="light"] .main-nav > a.active::after { background: var(--accent)
 .youtube-id-guide p { color: var(--muted); font-size: .85rem; line-height: 1.65; }
 .youtube-id-guide a { color: var(--accent); text-decoration: underline; }
 .youtube-id-guide code { padding: 2px 5px; border-radius: 5px; background: var(--panel-raised); }
+
+
+.pwa-update-notice {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 120;
+  display: flex;
+  width: min(460px, calc(100vw - 32px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px;
+  border: 1px solid rgba(201, 255, 74, 0.34);
+  border-radius: 17px;
+  background: rgba(13, 19, 28, 0.96);
+  box-shadow: 0 18px 65px rgba(0, 0, 0, 0.48), 0 0 35px rgba(156, 140, 255, 0.12);
+  backdrop-filter: blur(18px);
+}
+.pwa-update-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.pwa-update-kicker {
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+}
+.pwa-update-copy strong {
+  color: #f5f6f2;
+  font-size: 0.96rem;
+}
+.pwa-update-copy > span:last-child {
+  color: #aab4c2;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+.pwa-update-button {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  color: #111607;
+  background: var(--accent);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+.pwa-update-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+@media (max-width: 520px) {
+  .pwa-update-notice {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pwa-update-button { width: 100%; }
+}
