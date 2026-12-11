@@ -17,7 +17,6 @@ export function SiteFooter() {
         <div className="footer-links">
           <Link href="/videos">Video library</Link>
           <Link href="/articles">Stories</Link>
-          <Link href="/admin">Administrator</Link>
         </div>
         <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" className="footer-youtube">
           <Youtube size={20} />
