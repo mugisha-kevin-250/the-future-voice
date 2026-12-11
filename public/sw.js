@@ -2,7 +2,7 @@
 const APP_VERSION = '__APP_VERSION__';
 
 self.addEventListener('install', () => {
-  self.skipWaiting();
+  // Keep updated workers waiting until the user taps the in-app Update button.
 });
 
 self.addEventListener('activate', (event) => {
