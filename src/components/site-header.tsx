@@ -77,12 +77,12 @@ export function SiteHeader() {
           {open ? <X /> : <Menu />}
         </button>
       </div>
-      <nav className="mobile-dock" aria-label="Quick navigation">
-        <Link href="/" aria-label="Home" title="Home" aria-current={pathname === '/' ? 'page' : undefined} className={pathname === '/' ? 'active' : ''}><Home size={20} /><span>Home</span></Link>
-        <Link href="/videos" aria-label="Videos" title="Videos" aria-current={pathname.startsWith('/videos') ? 'page' : undefined} className={pathname.startsWith('/videos') ? 'active' : ''}><Play size={20} /><span>Videos</span></Link>
-        <Link href="/articles" aria-label="Stories" title="Stories" aria-current={pathname.startsWith('/articles') ? 'page' : undefined} className={pathname.startsWith('/articles') ? 'active' : ''}><Newspaper size={20} /><span>Stories</span></Link>
-        <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><Youtube size={20} /><span>YouTube</span></a>
-      </nav>
     </header>
+    <nav className="mobile-dock" aria-label="Quick navigation">
+      <Link href="/" aria-label="Home" title="Home" aria-current={pathname === '/' ? 'page' : undefined} className={pathname === '/' ? 'active' : ''}><Home size={20} /><span>Home</span></Link>
+      <Link href="/videos" aria-label="Videos" title="Videos" aria-current={pathname.startsWith('/videos') ? 'page' : undefined} className={pathname.startsWith('/videos') ? 'active' : ''}><Play size={20} /><span>Videos</span></Link>
+      <Link href="/articles" aria-label="Stories" title="Stories" aria-current={pathname.startsWith('/articles') ? 'page' : undefined} className={pathname.startsWith('/articles') ? 'active' : ''}><Newspaper size={20} /><span>Stories</span></Link>
+      <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><Youtube size={20} /><span>YouTube</span></a>
+    </nav>
   );
 }
