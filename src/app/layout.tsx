@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { AmbientThreeBackground } from '@/components/ambient-three-background';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://the-future-voice.onrender.com'),
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
+        <AmbientThreeBackground />
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />
