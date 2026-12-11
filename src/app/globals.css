@@ -3033,7 +3033,7 @@ input[type="checkbox"] {
     left: 0;
     z-index: 100;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
     gap: 2px;
     min-height: 66px;
