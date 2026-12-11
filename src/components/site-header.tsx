@@ -66,7 +66,7 @@ export function SiteHeader() {
           </a>
         </nav>
 
-        <ThemeToggle />
+        <ThemeToggle compact />
         <button
           className="menu-button"
           type="button"
@@ -82,7 +82,6 @@ export function SiteHeader() {
         <Link href="/videos" aria-label="Videos" title="Videos" aria-current={pathname.startsWith('/videos') ? 'page' : undefined} className={pathname.startsWith('/videos') ? 'active' : ''}><Play size={20} /><span>Videos</span></Link>
         <Link href="/articles" aria-label="Stories" title="Stories" aria-current={pathname.startsWith('/articles') ? 'page' : undefined} className={pathname.startsWith('/articles') ? 'active' : ''}><Newspaper size={20} /><span>Stories</span></Link>
         <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><Youtube size={20} /><span>YouTube</span></a>
-        <ThemeToggle compact />
       </nav>
     </header>
   );
