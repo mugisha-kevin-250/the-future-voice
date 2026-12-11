@@ -3137,3 +3137,11 @@ html[data-theme="light"] .main-nav > a.active::after { background: var(--accent)
 .install-nudge-action { padding:8px 12px; border:0; border-radius:9px; color:#111; background:var(--accent); font-size:.75rem; font-weight:800; cursor:pointer; }
 .install-nudge-close { display:grid; width:28px; height:28px; flex:0 0 28px; place-items:center; border:0; border-radius:50%; color:var(--muted); background:transparent; cursor:pointer; }
 @media (max-width:760px) { .install-nudge { right:10px; bottom:calc(80px + env(safe-area-inset-bottom)); width:calc(100vw - 20px); } }
+
+
+.youtube-id-guide { margin: 18px 0 22px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
+.youtube-id-guide summary { cursor: pointer; font-weight: 800; }
+.youtube-id-guide ol { padding-left: 22px; color: var(--muted-bright); line-height: 1.75; }
+.youtube-id-guide p { color: var(--muted); font-size: .85rem; line-height: 1.65; }
+.youtube-id-guide a { color: var(--accent); text-decoration: underline; }
+.youtube-id-guide code { padding: 2px 5px; border-radius: 5px; background: var(--panel-raised); }
