@@ -12,9 +12,16 @@ export function InstallApp() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [showNudge, setShowNudge] = useState(false);
+  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
     const userAgent = window.navigator.userAgent;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    setInstalled(standalone);
+    if (!standalone && window.sessionStorage.getItem('future-voice-install-dismissed') !== '1') {
+      window.setTimeout(() => setShowNudge(true), 1800);
+    }
     setIsIOS(/iPad|iPhone|iPod/.test(userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
@@ -24,7 +31,7 @@ export function InstallApp() {
     };
 
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
-    window.addEventListener('appinstalled', () => setInstallPrompt(null));
+    window.addEventListener('appinstalled', () => { setInstallPrompt(null); setInstalled(true); setShowNudge(false); });
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch((error) => {
@@ -35,19 +42,33 @@ export function InstallApp() {
     return () => window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
   }, []);
 
+  function dismissNudge() {
+    setShowNudge(false);
+    window.sessionStorage.setItem('future-voice-install-dismissed', '1');
+  }
+
   async function install() {
     if (!installPrompt) {
       setShowHelp(true);
+      setShowNudge(false);
       return;
     }
 
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') setInstallPrompt(null);
+    if (choice.outcome === 'accepted') { setInstallPrompt(null); setInstalled(true); setShowNudge(false); }
   }
 
   return (
     <>
+      {showNudge && !installed ? (
+        <aside className="install-nudge" role="status" aria-label="Install The Future Voice app">
+          <span className="install-nudge-icon"><Download size={19} /></span>
+          <span className="install-nudge-copy"><strong>Install The Future Voice</strong><small>Get quick access from your home screen.</small></span>
+          <button type="button" className="install-nudge-action" onClick={() => void install()}>Install</button>
+          <button type="button" className="install-nudge-close" onClick={dismissNudge} aria-label="Dismiss install message"><X size={16} /></button>
+        </aside>
+      ) : null}
       <button className="install-app-button" type="button" onClick={install}>
         <Download size={15} />
         <span>Install app</span>
