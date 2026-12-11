@@ -3249,11 +3249,12 @@ html[data-theme="light"] .main-nav > a.active::after { background: var(--accent)
 }
 
 
-/* Keep the Three.js particle canvas strictly behind the page content. */
+/* Keep the Three.js canvas as a true background layer without hiding it
+   behind the body's painted background. */
 #ambient-three-background {
   position: fixed !important;
   inset: 0 !important;
-  z-index: -1 !important;
+  z-index: 0 !important;
   display: block !important;
   width: 100vw !important;
   height: 100dvh !important;
@@ -3268,4 +3269,12 @@ html[data-theme="light"] .main-nav > a.active::after { background: var(--accent)
   width: 100% !important;
   height: 100% !important;
   pointer-events: none !important;
+}
+
+
+/* The ambient canvas sits at z-index 0; actual page content stays above it. */
+body > main,
+body > .site-footer {
+  position: relative;
+  z-index: 1;
 }
