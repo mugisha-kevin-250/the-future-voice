@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Home, Newspaper, ShieldCheck, Video, Youtube } from 'lucide-react';
 import { InstallApp } from '@/components/install-app';
 import { OFFICIAL_CHANNEL } from '@/lib/constants';
 
@@ -27,13 +26,6 @@ export function SiteFooter() {
           </span>
         </a>
       </div>
-      <nav className="shell footer-mobile-nav" aria-label="Quick navigation">
-        <Link href="/" aria-label="Home" title="Home"><Home size={19} /><span>Home</span></Link>
-        <Link href="/videos" aria-label="Videos" title="Videos"><Video size={19} /><span>Videos</span></Link>
-        <Link href="/articles" aria-label="Stories" title="Stories"><Newspaper size={19} /><span>Stories</span></Link>
-        <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><Youtube size={19} /><span>YouTube</span></a>
-        <Link href="/admin" aria-label="Admin" title="Administrator"><ShieldCheck size={19} /><span>Admin</span></Link>
-      </nav>
       <div className="shell footer-bottom">
         <span>© {new Date().getFullYear()} THE FUTURE VOICE ONLINE TV</span>
         <span>Built for the next broadcast.</span>
