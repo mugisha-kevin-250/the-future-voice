@@ -27,17 +27,13 @@ export function InstallApp() {
     setIsIOS(/iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-    let nudgeTimer: number | undefined;
-    if (!standalone && window.sessionStorage.getItem('future-voice-install-dismissed') !== '1') {
-      nudgeTimer = window.setTimeout(() => setShowNudge(true), 900);
-    }
+    // Show the install message on every browser visit. Dismissing it hides it
+    // for this page view only; it will be offered again on the next visit.
+    if (!standalone) setShowNudge(true);
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
-      if (!standalone && window.sessionStorage.getItem('future-voice-install-dismissed') !== '1') {
-        setShowNudge(true);
-      }
     };
     const handleInstalled = () => {
       setInstallPrompt(null);
@@ -49,7 +45,6 @@ export function InstallApp() {
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
     window.addEventListener('appinstalled', handleInstalled);
     return () => {
-      if (nudgeTimer) window.clearTimeout(nudgeTimer);
       window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
       window.removeEventListener('appinstalled', handleInstalled);
     };
@@ -57,7 +52,6 @@ export function InstallApp() {
 
   function dismissNudge() {
     setShowNudge(false);
-    window.sessionStorage.setItem('future-voice-install-dismissed', '1');
   }
 
   async function install() {
@@ -68,8 +62,8 @@ export function InstallApp() {
     }
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
+    setInstallPrompt(null);
     if (choice.outcome === 'accepted') {
-      setInstallPrompt(null);
       setInstalled(true);
       setShowNudge(false);
     }
