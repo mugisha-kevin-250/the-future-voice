@@ -8,6 +8,12 @@ interface InstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+function isInstalled() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+}
+
 export function InstallApp() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [showHelp, setShowHelp] = useState(false);
@@ -16,30 +22,37 @@ export function InstallApp() {
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    const userAgent = window.navigator.userAgent;
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    const standalone = isInstalled();
     setInstalled(standalone);
-    if (!standalone && window.sessionStorage.getItem('future-voice-install-dismissed') !== '1') {
-      window.setTimeout(() => setShowNudge(true), 1800);
-    }
-    setIsIOS(/iPad|iPhone|iPod/.test(userAgent) ||
+    setIsIOS(/iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+    let nudgeTimer: number | undefined;
+    if (!standalone && window.sessionStorage.getItem('future-voice-install-dismissed') !== '1') {
+      nudgeTimer = window.setTimeout(() => setShowNudge(true), 900);
+    }
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
+      if (!standalone && window.sessionStorage.getItem('future-voice-install-dismissed') !== '1') {
+        setShowNudge(true);
+      }
+    };
+    const handleInstalled = () => {
+      setInstallPrompt(null);
+      setInstalled(true);
+      setShowNudge(false);
+      setShowHelp(false);
     };
 
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
-    window.addEventListener('appinstalled', () => { setInstallPrompt(null); setInstalled(true); setShowNudge(false); });
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch((error) => {
-        console.error('[pwa] Service worker registration failed:', error);
-      });
-    }
-
-    return () => window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      if (nudgeTimer) window.clearTimeout(nudgeTimer);
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
   }, []);
 
   function dismissNudge() {
@@ -53,23 +66,32 @@ export function InstallApp() {
       setShowNudge(false);
       return;
     }
-
     await installPrompt.prompt();
     const choice = await installPrompt.userChoice;
-    if (choice.outcome === 'accepted') { setInstallPrompt(null); setInstalled(true); setShowNudge(false); }
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null);
+      setInstalled(true);
+      setShowNudge(false);
+    }
   }
+
+  if (installed) return null;
 
   return (
     <>
-      {showNudge && !installed ? (
+      {showNudge ? (
         <aside className="install-nudge" role="status" aria-label="Install The Future Voice app">
           <span className="install-nudge-icon"><Download size={19} /></span>
-          <span className="install-nudge-copy"><strong>Install The Future Voice</strong><small>Get quick access from your home screen.</small></span>
+          <span className="install-nudge-copy">
+            <strong>Install The Future Voice</strong>
+            <small>Add the app to your device for quick access.</small>
+          </span>
           <button type="button" className="install-nudge-action" onClick={() => void install()}>Install</button>
           <button type="button" className="install-nudge-close" onClick={dismissNudge} aria-label="Dismiss install message"><X size={16} /></button>
         </aside>
       ) : null}
-      <button className="install-app-button" type="button" onClick={install}>
+
+      <button className="install-app-button" type="button" onClick={() => void install()}>
         <Download size={15} />
         <span>Install app</span>
       </button>
