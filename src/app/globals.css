@@ -3038,10 +3038,10 @@ input[type="checkbox"] {
     left: 0;
     z-index: 100;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: center;
-    gap: 2px;
-    min-height: 66px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 4px;
+    min-height: 70px;
     padding: 7px 7px calc(7px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line-bright);
     background: color-mix(in srgb, var(--panel) 94%, transparent);
@@ -3052,14 +3052,15 @@ input[type="checkbox"] {
   .mobile-dock > button {
     display: flex;
     min-width: 0;
-    min-height: 48px;
+    min-height: 52px;
+    padding: 5px 2px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    border-radius: 10px;
+    gap: 4px;
+    border-radius: 11px;
     color: var(--muted-bright);
-    font-size: .58rem;
+    font-size: clamp(.62rem, 2.5vw, .72rem);
     font-weight: 700;
     line-height: 1.15;
   }
@@ -3068,7 +3069,7 @@ input[type="checkbox"] {
   .mobile-dock > button:hover,
   .mobile-dock > a.active { color: var(--accent); background: rgba(128,128,128,.08); }
   .mobile-dock > a.active::before { position:absolute; top:0; width:22px; height:2px; border-radius:0 0 3px 3px; content:""; background:var(--accent); }
-  .mobile-dock > a { position:relative; }
+  .mobile-dock > a { position:relative; text-align:center; }
   .dock-icon { font-size: 20px; line-height: 19px; }
   .footer-mobile-nav { display: none !important; }
   .footer-bottom { padding-bottom: 18px; }
