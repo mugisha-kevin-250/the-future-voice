@@ -190,7 +190,7 @@ export async function resolveOfficialChannelById(channelId: string): Promise<You
 export async function getVerifiedOfficialChannel() {
   const config = youtubeConfig();
   const storedProfile = await getChannelProfile();
-  const expectedChannelId = config.channelId || storedProfile?.channelId || '';
+  const expectedChannelId = storedProfile?.channelId || config.channelId || '';
   if (!expectedChannelId) {
     throw new ApiError('Resolve the official YouTube channel first.', 503);
   }
