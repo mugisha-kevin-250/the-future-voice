@@ -14,7 +14,7 @@ export async function GET(request: Request) {
       sync,
       configuration: {
         apiKeyConfigured: Boolean(config.apiKey),
-        channelIdConfigured: Boolean(config.channelId),
+        channelIdConfigured: Boolean(channel?.channelId || config.channelId),
         oauthConfigured: Boolean(config.clientId && config.clientSecret && config.refreshToken),
       },
     });
