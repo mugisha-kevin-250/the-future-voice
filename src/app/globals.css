@@ -3064,7 +3064,10 @@ input[type="checkbox"] {
   }
   .mobile-dock > a:hover,
   .mobile-dock > a:focus-visible,
-  .mobile-dock > button:hover { color: var(--accent); background: rgba(128,128,128,.08); }
+  .mobile-dock > button:hover,
+  .mobile-dock > a.active { color: var(--accent); background: rgba(128,128,128,.08); }
+  .mobile-dock > a.active::before { position:absolute; top:0; width:22px; height:2px; border-radius:0 0 3px 3px; content:""; background:var(--accent); }
+  .mobile-dock > a { position:relative; }
   .dock-icon { font-size: 20px; line-height: 19px; }
   .footer-mobile-nav { display: none !important; }
   .footer-bottom { padding-bottom: 18px; }
