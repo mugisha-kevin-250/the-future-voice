@@ -15,7 +15,8 @@
     "test": "tsx --test src/lib/core.test.ts",
     "youtube:resolve": "tsx src/scripts/resolve-channel.ts",
     "admin:hash": "tsx src/scripts/hash-password.ts",
-    "db:migrate": "tsx src/scripts/migrate-sqlite-to-mongodb.ts"
+    "db:migrate": "tsx src/scripts/migrate-sqlite-to-mongodb.ts",
+    "prebuild": "node scripts/generate-pwa-version.mjs"
   },
   "dependencies": {
     "busboy": "^1.6.0",
