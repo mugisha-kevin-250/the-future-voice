@@ -3247,3 +3247,25 @@ html[data-theme="light"] .main-nav > a.active::after { background: var(--accent)
   }
   .pwa-update-button { width: 100%; }
 }
+
+
+/* Keep the Three.js particle canvas strictly behind the page content. */
+#ambient-three-background {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  display: block !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  contain: strict;
+}
+#ambient-three-background canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+}
