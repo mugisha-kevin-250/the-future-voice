@@ -10,7 +10,8 @@ export function VideoPlayer({ video }: { video: Video }) {
         <iframe
           src={youtubeEmbedUrl(video.youtubeId)}
           title={video.title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allow="autoplay; encrypted-media; picture-in-picture; web-share"
+          loading="eager"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
         />
@@ -24,8 +25,9 @@ export function VideoPlayer({ video }: { video: Video }) {
       <div className="video-frame local-player">
         <video
           controls
-          preload="metadata"
+          preload="auto"
           playsInline
+          disablePictureInPicture={false}
           poster={thumbnail || undefined}
           src={`/api/media/${encodeURIComponent(video.mediaId)}`}
         >
