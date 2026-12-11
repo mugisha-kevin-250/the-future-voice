@@ -29,11 +29,7 @@ export function adminConfiguration() {
 export function verifyAdminPassword(password: string) {
   const config = adminConfiguration();
   if (config.missing.length) return false;
-
-  if (config.passwordHash) {
-    return verifyPasswordHash(password, config.passwordHash);
-  }
-
+  if (config.passwordHash) return verifyPasswordHash(password, config.passwordHash);
   const expected = Buffer.from(config.password);
   const actual = Buffer.from(password);
   return expected.length === actual.length && timingSafeEqual(expected, actual);
@@ -61,23 +57,17 @@ export function verifySessionToken(token: string | undefined): AdminSession | nu
   if (!token) return null;
   const [payload, signature] = token.split('.');
   if (!payload || !signature) return null;
-
   try {
     const expected = sign(payload);
     const provided = Buffer.from(signature);
     const expectedBuffer = Buffer.from(expected);
-    if (provided.length !== expectedBuffer.length || !timingSafeEqual(provided, expectedBuffer)) {
-      return null;
-    }
-
+    if (provided.length !== expectedBuffer.length || !timingSafeEqual(provided, expectedBuffer)) return null;
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as AdminSession;
     if (
       typeof session.email !== 'string' ||
       typeof session.expiresAt !== 'number' ||
       session.expiresAt < Math.floor(Date.now() / 1000)
-    ) {
-      return null;
-    }
+    ) return null;
     if (session.email.toLowerCase() !== adminConfiguration().email.toLowerCase()) return null;
     return session;
   } catch {
@@ -94,27 +84,42 @@ export function sessionCookieOptions() {
   return {
     name: ADMIN_SESSION_COOKIE,
     httpOnly: true,
-    sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
+    // Cross-site Netlify-to-Render requests require SameSite=None and Secure.
+    // Browser third-party-cookie restrictions may still block this cookie.
+    sameSite: 'none' as const,
+    secure: true,
     path: '/',
     maxAge: SESSION_DURATION_SECONDS,
   };
 }
 
+function allowedFrontendOrigins() {
+  return (process.env.FRONTEND_URL || '')
+    .split(',')
+    .map((value) => {
+      try {
+        return new URL(value.trim()).origin;
+      } catch {
+        return '';
+      }
+    })
+    .filter(Boolean);
+}
+
 export function assertSameOrigin(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin) return;
-
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
-  if (!host) throw new ApiError('Request origin could not be verified.', 403);
-
+  let requestOrigin = '';
+  let suppliedOrigin = '';
   try {
-    if (new URL(origin).host.toLowerCase() !== host.toLowerCase()) {
-      throw new ApiError('Cross-origin requests are not allowed.', 403);
-    }
-  } catch (error) {
-    if (error instanceof ApiError) throw error;
+    requestOrigin = new URL(request.url).origin;
+    suppliedOrigin = new URL(origin).origin;
+  } catch {
     throw new ApiError('Request origin could not be verified.', 403);
+  }
+  const allowed = new Set([requestOrigin, ...allowedFrontendOrigins()]);
+  if (!allowed.has(suppliedOrigin)) {
+    throw new ApiError('Cross-origin requests are not allowed.', 403);
   }
 }
 
