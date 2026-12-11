@@ -156,6 +156,37 @@ export async function resolveOfficialChannel(): Promise<YoutubeChannel> {
   return channel;
 }
 
+export async function resolveOfficialChannelById(channelId: string): Promise<YoutubeChannel> {
+  const normalizedId = channelId.trim();
+  if (!/^UC[A-Za-z0-9_-]{22}$/.test(normalizedId)) {
+    throw new ApiError('Enter a valid YouTube channel ID. It starts with UC and contains 24 characters.', 400);
+  }
+  const payload = await youtubeDataRequest<{ items?: YoutubeChannelApiItem[] }>('channels', {
+    part: 'id,snippet,statistics,contentDetails,brandingSettings',
+    id: normalizedId,
+    hl: 'en',
+  });
+  const item = payload.items?.[0];
+  if (!item) throw new ApiError('YouTube could not find a channel with that ID.', 404);
+  const channel = mapChannel(item);
+  const returnedHandle = channel.handle.replace(/^@/, '').toLowerCase();
+  if (returnedHandle !== OFFICIAL_CHANNEL.handle.toLowerCase()) {
+    throw new ApiError('That channel ID does not belong to @thefuturevoiceonlinetv. No changes were saved.', 409);
+  }
+  await saveChannelProfile({
+    channelId: channel.id,
+    title: channel.title,
+    handle: OFFICIAL_CHANNEL.handle,
+    description: channel.description,
+    avatarUrl: channel.avatarUrl,
+    bannerUrl: channel.bannerUrl,
+    subscriberCount: channel.subscriberCount,
+    viewCount: channel.viewCount,
+    videoCount: channel.videoCount,
+  });
+  return channel;
+}
+
 export async function getVerifiedOfficialChannel() {
   const config = youtubeConfig();
   const storedProfile = await getChannelProfile();
