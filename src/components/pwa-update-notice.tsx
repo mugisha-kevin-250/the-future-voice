@@ -1,39 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-type AppVersion = { version?: string };
+function isInstalledApp() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+}
 
 export function PwaUpdateNotice() {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [installing, setInstalling] = useState(false);
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
-  const initialVersionRef = useRef<string | null>(null);
   const reloadingRef = useRef(false);
-
-  const checkVersion = useCallback(async () => {
-    try {
-      const response = await fetch('/app-version.json', {
-        cache: 'no-store',
-        headers: { 'cache-control': 'no-cache' },
-      });
-      if (!response.ok) return;
-      const data = (await response.json()) as AppVersion;
-      if (!data.version) return;
-      if (initialVersionRef.current === null) {
-        initialVersionRef.current = data.version;
-      } else if (data.version !== initialVersionRef.current) {
-        setUpdateAvailable(true);
-      }
-    } catch {
-      // Offline or temporarily unavailable: retry on the next interval/focus.
-    }
-  }, []);
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
 
     let mounted = true;
+    const standalone = isInstalledApp();
+
     const register = async () => {
       try {
         const registration = await navigator.serviceWorker.register('/sw.js', {
@@ -43,6 +29,10 @@ export function PwaUpdateNotice() {
         if (!mounted) return;
         registrationRef.current = registration;
 
+        // Website visitors get the install prompt, never an update prompt.
+        // Update notices are reserved for users running the installed PWA.
+        if (!standalone) return;
+
         const showIfWaiting = () => {
           if (registration.waiting && navigator.serviceWorker.controller) {
             setUpdateAvailable(true);
@@ -51,24 +41,24 @@ export function PwaUpdateNotice() {
         showIfWaiting();
 
         registration.addEventListener('updatefound', () => {
-          const installingWorker = registration.installing;
-          if (!installingWorker) return;
-          installingWorker.addEventListener('statechange', () => {
-            if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
               setUpdateAvailable(true);
             }
           });
         });
 
-        const checkForWorkerUpdate = () => {
+        const checkForUpdate = () => {
           if (document.visibilityState === 'visible') {
             void registration.update().catch(() => undefined);
           }
         };
-        document.addEventListener('visibilitychange', checkForWorkerUpdate);
-        window.addEventListener('focus', checkForWorkerUpdate);
+        document.addEventListener('visibilitychange', checkForUpdate);
+        window.addEventListener('focus', checkForUpdate);
       } catch {
-        // The website remains usable even if service-worker registration is unavailable.
+        // The site remains usable if service-worker registration is unavailable.
       }
     };
 
@@ -79,31 +69,20 @@ export function PwaUpdateNotice() {
   }, []);
 
   useEffect(() => {
-    void checkVersion();
-    const interval = window.setInterval(() => void checkVersion(), 60_000);
-    const onFocus = () => void checkVersion();
-    window.addEventListener('focus', onFocus);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [checkVersion]);
-
-  useEffect(() => {
+    if (!('serviceWorker' in navigator) || !isInstalledApp()) return;
     const onControllerChange = () => {
       if (reloadingRef.current) return;
       reloadingRef.current = true;
       window.location.reload();
     };
-    navigator.serviceWorker?.addEventListener('controllerchange', onControllerChange);
-    return () => navigator.serviceWorker?.removeEventListener('controllerchange', onControllerChange);
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    return () => navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
   }, []);
 
   const applyUpdate = async () => {
     setInstalling(true);
     try {
-      const registration = registrationRef.current ??
-        (await navigator.serviceWorker?.getRegistration('/'));
+      const registration = registrationRef.current ?? await navigator.serviceWorker.getRegistration('/');
       if (registration) {
         await registration.update().catch(() => undefined);
         if (registration.waiting) {
@@ -111,22 +90,24 @@ export function PwaUpdateNotice() {
           return;
         }
       }
-      window.location.reload();
+      setInstalling(false);
+      setUpdateAvailable(false);
     } catch {
-      window.location.reload();
+      setInstalling(false);
+      setUpdateAvailable(false);
     }
   };
 
-  if (!updateAvailable) return null;
+  if (!updateAvailable || typeof window === 'undefined') return null;
 
   return (
     <aside className="pwa-update-notice" role="status" aria-live="polite">
       <div className="pwa-update-copy">
         <span className="pwa-update-kicker">THE FUTURE VOICE · UPDATE</span>
         <strong>A new version is ready</strong>
-        <span>Update now to get the latest improvements and features.</span>
+        <span>Update your installed app to get the latest improvements.</span>
       </div>
-      <button type="button" className="pwa-update-button" onClick={applyUpdate} disabled={installing}>
+      <button type="button" className="pwa-update-button" onClick={() => void applyUpdate()} disabled={installing}>
         {installing ? 'Updating…' : 'Update app'}
       </button>
     </aside>
