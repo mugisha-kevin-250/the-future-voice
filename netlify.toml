@@ -1,0 +1,13 @@
+[build]
+  command = "npm run build"
+
+# The application is a full-stack Next.js service with server-rendered pages,
+# MongoDB-backed repository access, API routes, uploads, and admin sessions.
+# Until the frontend is fully separated into a static/client-only app, proxy
+# all paths through Netlify to the Render application. This keeps the public
+# Netlify URL while ensuring all database and worker operations remain on Render.
+[[redirects]]
+  from = "/*"
+  to = "https://the-future-voice.onrender.com/:splat"
+  status = 200
+  force = true
