@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { InstallApp } from '@/components/install-app';
+import { Youtube } from 'lucide-react';
 import { OFFICIAL_CHANNEL } from '@/lib/constants';
 
 export function SiteFooter() {
