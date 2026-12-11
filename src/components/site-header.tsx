@@ -82,7 +82,6 @@ export function SiteHeader() {
         <Link href="/videos" aria-label="Videos" title="Videos"><span className="dock-icon">▶</span><span>Videos</span></Link>
         <Link href="/articles" aria-label="Stories" title="Stories"><span className="dock-icon">▤</span><span>Stories</span></Link>
         <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><Youtube size={19} /><span>YouTube</span></a>
-        <Link href="/admin" aria-label="Admin" title="Administrator"><span className="dock-icon">◎</span><span>Admin</span></Link>
         <ThemeToggle compact />
       </nav>
     </header>
