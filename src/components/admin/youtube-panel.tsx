@@ -29,13 +29,16 @@ export function YoutubePanel() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [channelIdInput, setChannelIdInput] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch('/api/admin/youtube/status', { cache: 'no-store' });
       if (!response.ok) await responseError(response);
-      setStatus(await response.json());
+      const payload = await response.json();
+      setStatus(payload);
+      setChannelIdInput(payload.configuration.channelId || '');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Status could not be loaded.');
     } finally {
@@ -52,10 +55,14 @@ export function YoutubePanel() {
     setError('');
     setMessage('');
     try {
-      const response = await fetch('/api/admin/youtube/resolve', { method: 'POST' });
+      const response = await fetch('/api/admin/youtube/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId: channelIdInput.trim() }),
+      });
       if (!response.ok) await responseError(response);
       const payload = await response.json();
-      setMessage(`Official channel resolved and stored as ${payload.channel.id}.`);
+      setMessage(`Channel verified and saved to the database: ${payload.channel.id}. No Render channel-ID variable is required.`);
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Channel resolution failed.');
@@ -187,6 +194,19 @@ export function YoutubePanel() {
         {status?.sync.lastError ? <div className="sync-error"><AlertTriangle size={17} /><span>{status.sync.lastError}</span></div> : null}
       </div>
 
+
+      <details className="youtube-id-guide">
+        <summary>Guide: How to find your YouTube channel ID</summary>
+        <ol>
+          <li>Sign in to the Google account that manages <strong>@thefuturevoiceonlinetv</strong>.</li>
+          <li>Open <a href="https://www.youtube.com/account_advanced" target="_blank" rel="noreferrer">YouTube advanced account settings</a>.</li>
+          <li>Find the section labelled <strong>Channel ID</strong>. It normally starts with <code>UC</code>.</li>
+          <li>Copy the complete ID (usually 24 characters) and paste it into the field above.</li>
+          <li>Press <strong>Verify and save channel ID</strong>. The system checks that the ID belongs to the official channel before saving it in MongoDB.</li>
+        </ol>
+        <p><strong>Alternative:</strong> In YouTube Studio, open Settings → Channel → Advanced settings. Use the channel ID shown there. Do not paste your channel URL or handle in the ID field.</p>
+      </details>
+
       <div className="admin-action-grid">
 
         <div className="action-card">
@@ -212,10 +232,14 @@ export function YoutubePanel() {
         <div className="action-card">
           <CloudCog size={22} />
           <h3>Resolve channel ID</h3>
-          <p>Call YouTube Data API v3 for the official handle and save the exact ID to backend environment configuration.</p>
-          <button type="button" className="button button-ghost" onClick={() => void resolveChannel()} disabled={Boolean(busy) || !status?.configuration.apiKeyConfigured}>
-            {busy === 'resolve' ? <LoaderCircle size={17} className="spin" /> : <Link2 size={17} />} Resolve official channel
-          </button>
+          <p>Paste the channel ID. The backend checks it against the official channel handle, then saves it in MongoDB.</p>
+          <form onSubmit={(event) => { event.preventDefault(); void resolveChannel(); }}>
+            <label className="form-label" htmlFor="youtube-channel-id">YouTube channel ID</label>
+            <input id="youtube-channel-id" className="form-input" type="text" value={channelIdInput} onChange={(event) => setChannelIdInput(event.target.value.trim())} placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" pattern="UC[A-Za-z0-9_-]{22}" required />
+            <button type="submit" className="button button-accent" disabled={Boolean(busy) || !status?.configuration.apiKeyConfigured || !channelIdInput.trim()}>
+              {busy === 'resolve' ? <LoaderCircle size={17} className="spin" /> : <CheckCircle2 size={17} />} Verify and save channel ID
+            </button>
+          </form>
         </div>
         <div className="action-card">
           <RefreshCw size={22} />
