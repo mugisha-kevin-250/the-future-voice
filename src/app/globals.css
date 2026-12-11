@@ -3025,6 +3025,10 @@ input[type="checkbox"] {
 .theme-toggle-compact { min-width: 44px; padding: 7px 5px; border: 0; background: transparent; }
 
 @media (max-width: 760px) {
+  /* Keep navigation controls in the bottom app bar, not beside the logo. */
+  .header-inner > .theme-toggle,
+  .header-inner > .menu-button { display: none !important; }
+  .main-nav { display: none !important; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .mobile-dock {
     position: fixed;
