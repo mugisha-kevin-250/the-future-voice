@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, Search, X, Youtube } from 'lucide-react';
 import { useState } from 'react';
 import { OFFICIAL_CHANNEL } from '@/lib/constants';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 const links = [
   { href: '/', label: 'Home' },
@@ -65,6 +66,7 @@ export function SiteHeader() {
           </a>
         </nav>
 
+        <ThemeToggle />
         <button
           className="menu-button"
           type="button"
@@ -75,6 +77,14 @@ export function SiteHeader() {
           {open ? <X /> : <Menu />}
         </button>
       </div>
+      <nav className="mobile-dock" aria-label="Quick navigation">
+        <Link href="/" aria-label="Home" title="Home"><span className="dock-icon">⌂</span><span>Home</span></Link>
+        <Link href="/videos" aria-label="Videos" title="Videos"><span className="dock-icon">▶</span><span>Videos</span></Link>
+        <Link href="/articles" aria-label="Stories" title="Stories"><span className="dock-icon">▤</span><span>Stories</span></Link>
+        <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><Youtube size={19} /><span>YouTube</span></a>
+        <Link href="/admin" aria-label="Admin" title="Administrator"><span className="dock-icon">◎</span><span>Admin</span></Link>
+        <ThemeToggle compact />
+      </nav>
     </header>
   );
 }
