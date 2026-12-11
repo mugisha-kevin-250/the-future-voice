@@ -2,7 +2,7 @@ import { Readable } from 'node:stream';
 
 import { ApiError } from '../api';
 import { getMediaAsset, openMediaStream } from '../media';
-import { youtubeConfig } from '../env';
+import { OFFICIAL_CHANNEL, youtubeConfig } from '../env';
 import { getChannelProfile, getVideo, saveChannelProfile } from '../repository';
 import type { ChannelProfile } from '../types';
 
