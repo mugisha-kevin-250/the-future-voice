@@ -19,6 +19,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
+    <>
     <header className="site-header">
       <div className="header-inner shell">
         <Link href="/" className="brand" aria-label="The Future Voice home" onClick={() => setOpen(false)}>
@@ -84,5 +85,6 @@ export function SiteHeader() {
       <Link href="/articles" aria-label="Stories" title="Stories" aria-current={pathname.startsWith('/articles') ? 'page' : undefined} className={pathname.startsWith('/articles') ? 'active' : ''}><Newspaper size={20} /><span>Stories</span></Link>
       <a href={OFFICIAL_CHANNEL.url} target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><Youtube size={20} /><span>YouTube</span></a>
     </nav>
+    </>
   );
 }
